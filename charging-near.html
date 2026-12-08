@@ -217,6 +217,7 @@
         <div class="near-legend" aria-hidden="true">
           <span><b style="background:#1BA877"></b>사용가능</span>
           <span><b style="background:#5D87FF"></b>사용중</span>
+          <span><b style="background:#22B8CF"></b>예약중</span>
           <span><b style="background:#F85950"></b>사용불가</span>
           <span><b style="background:#FCA42D"></b>상태미확인</span>
           <span><b style="background:#747E90"></b>이용자제한</span>
@@ -372,12 +373,12 @@
 </div>
 
 <script src="js/openlayers/ol.js?v=20260910b"></script>
-<script src="js/monitor/evMapMarker.js?v=20260910b"></script>
+<script src="js/monitor/evMapMarker.js?v=20261207r"></script>
 <script src="js/monitor/evMapPanel.js?v=20260910b"></script>
 <script>
 var EV_MAP_URLS = (function () {
     var base = location.href.replace(/[^/]*$/, '');
-    return { list: base + 'data/chlist.json?v=20260910c', stat: base + 'data/stat.json', info: 'MOCK_INFO', bookmark: 'MOCK_BOOKMARK', bookList: 'MOCK_BOOKLIST', priceGuide: 'charging-fee.html', worker: base + 'js/monitor/evMapWorker2.js' };
+    return { list: base + 'data/chlist.json?v=20261207r', stat: base + 'data/stat.json', info: 'MOCK_INFO', bookmark: 'MOCK_BOOKMARK', bookList: 'MOCK_BOOKLIST', priceGuide: 'charging-fee.html', worker: base + 'js/monitor/evMapWorker2.js?v=20261207r' };
   })();
 var H2_MAP_URLS = (function () {
     var base = location.href.replace(/[^/]*$/, '');
@@ -385,7 +386,7 @@ var H2_MAP_URLS = (function () {
   })();
 </script>
 
-<script src="js/monitor/evMapEvView.js?v=20260910b"></script>
+<script src="js/monitor/evMapEvView.js?v=20261207r"></script>
 <script src="js/monitor/evMapH2View.js?v=20260910b"></script>
 <script src="js/monitor/evMapNear.js?v=20260910b"></script>
 
@@ -421,9 +422,9 @@ function buildH2Filters() {
 // ========================= [ISS-129] 모바일 내주변: 지도·카드·칩·바텀시트 =========================
 var NearMobile = (function () {
     // 상태 색·명칭은 통합지도(EvMapMarker)와 동일 — 5종
-    var STAT_COLOR = (typeof EvMapMarker !== 'undefined' && EvMapMarker.STAT_COLOR) || { available:'#1BA877', charging:'#5D87FF', unavailable:'#F85950', unknown:'#FCA42D', limited:'#747E90' };
-    var STAT_LABEL = { available:'사용가능', charging:'사용중', unavailable:'사용불가', unknown:'상태미확인', limited:'이용자제한' };
-    var STAT_KEYS = ['available', 'charging', 'unavailable', 'unknown', 'limited'];
+    var STAT_COLOR = (typeof EvMapMarker !== 'undefined' && EvMapMarker.STAT_COLOR) || { available:'#1BA877', charging:'#5D87FF', reserved:'#22B8CF', unavailable:'#F85950', unknown:'#FCA42D', limited:'#747E90' };
+    var STAT_LABEL = { available:'사용가능', charging:'사용중', reserved:'예약중', unavailable:'사용불가', unknown:'상태미확인', limited:'이용자제한' };
+    var STAT_KEYS = ['available', 'charging', 'reserved', 'unavailable', 'unknown', 'limited'];
     var chargersBySid = null;     // chlist.json 색인(sid -> [charger])
     var lastResults = [];
     var lastCoords = null;
@@ -457,7 +458,7 @@ var NearMobile = (function () {
     // chlist.json 을 1회 색인 — 카드 enrich(상태·요금·충전기 구성)용. 워커/엔진과 별개(읽기 전용)
     function ensureChargers() {
         if (chargersBySid) return $.Deferred().resolve(chargersBySid).promise();
-        return $.getJSON('data/chlist.json?v=20260910c').then(function (d) {
+        return $.getJSON('data/chlist.json?v=20261207r').then(function (d) {
             chargersBySid = {};
             (d.chargerList || []).forEach(function (c) {
                 (chargersBySid[c.sid] = chargersBySid[c.sid] || []).push(c);
@@ -469,7 +470,7 @@ var NearMobile = (function () {
     // 충전소 1곳 요약: 총대수/급속·완속 대수/상태 카운트/급속·완속 최저요금(회원)
     function summarize(sid) {
         var list = (chargersBySid && chargersBySid[sid]) || [];
-        var o = { total:list.length, fast:0, slow:0, feeFast:null, feeSlow:null, available:0, charging:0, unavailable:0, unknown:0, limited:0 };
+        var o = { total:list.length, fast:0, slow:0, feeFast:null, feeSlow:null, available:0, charging:0, reserved:0, unavailable:0, unknown:0, limited:0 };
         list.forEach(function (c) {
             var isSlow = (c.po != null && c.po < 30);
             if (isSlow) { o.slow++; if (c.fem != null && (o.feeSlow == null || c.fem < o.feeSlow)) o.feeSlow = c.fem; }
@@ -478,9 +479,9 @@ var NearMobile = (function () {
         });
         return o;
     }
-    // 대표 상태(마커색) — 통합지도 우선순위: 사용가능>사용중>이용자제한>사용불가>상태미확인
+    // 대표 상태(마커색) — 통합지도 우선순위: 사용가능>사용중>예약중>이용자제한>사용불가>상태미확인
     function repState(sum) {
-        return sum.available ? 'available' : sum.charging ? 'charging' : sum.limited ? 'limited' : sum.unavailable ? 'unavailable' : 'unknown';
+        return sum.available ? 'available' : sum.charging ? 'charging' : sum.reserved ? 'reserved' : sum.limited ? 'limited' : sum.unavailable ? 'unavailable' : 'unknown';
     }
 
     function cardHtml(s) {

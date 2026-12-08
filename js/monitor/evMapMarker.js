@@ -2,11 +2,12 @@ var EvMapMarker = (function () {
 	// 실시간 상태 미제공 사업자 — 사용중으로 고정
 	var DEFAULT_STAT = { '17': '3', '18': '3', '27': '3', '125': '3', '60': '3' };
 
-	var STAT_ORDER = { available: 8, charging: 7, limited: 6, unavailable: 5, unknown: 0 };
+	var STAT_ORDER = { available: 9, charging: 8, reserved: 7, limited: 6, unavailable: 5, unknown: 0 };
 
 	var STAT_COLOR = {
 		available: '#1BA877',
 		charging: '#5D87FF',
+		reserved: '#22B8CF',
 		unavailable: '#F85950',
 		unknown: '#FCA42D',
 		limited: '#747E90'
@@ -26,6 +27,7 @@ var EvMapMarker = (function () {
 		if (code === '' || code === '0' || code === '8' || code === '9') return 'unknown';
 		if (code === '1' || code === '4' || code === '5') return 'unavailable';
 		if (code === '3') return 'charging';
+		if (code === '6') return 'reserved';
 		if (code === '2') return lm === 'Y' ? 'limited' : 'available';
 		return 'unknown';
 	}

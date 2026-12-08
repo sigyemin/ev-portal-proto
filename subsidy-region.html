@@ -222,6 +222,102 @@
   box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.22);
   pointer-events: none;
 }
+
+/* ===== [ISS-137] 접수기간 축 상태 표시 — 목록(표형·카드형) ===== */
+/* 판정 순서 : ① 접수기간 → ② 기간 안에서만 잔여 대수. 수치는 지우지 않고 회색(C안) */
+.period-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0 0 0.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid #DDE3EA;
+  border-radius: 0.5rem;
+  background-color: #F8FAFC;
+  font-size: 0.8125rem;
+  color: #51606E;
+}
+.period-bar__time { font-weight: 700; color: #26303A; }
+.period-bar__spacer { flex: 1 1 auto; }
+.period-bar__legend { display: flex; align-items: center; gap: 0.375rem; }
+.proposal-tag {
+  display: inline-block;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 0.25rem;
+  background-color: #FFF1DB;
+  color: #91620C;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.mock-tag {
+  display: inline-block;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 0.25rem;
+  background-color: #EEF1F5;
+  color: #6E7B88;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+/* 지역 셀 상태 배지 — 운영 psLocalList.jsp 736~746 과 같은 자리(시도명 우측) */
+.ag-location-head { display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; }
+
+/* 기간 밖 행·카드 비활성(C안) — 숫자는 그대로 두고 색만 죽인다 */
+#myGrid .ag-row.is-period-off .ag-cell { background-color: #FAFBFC; color: #8A939B; }
+#myGrid .ag-row.is-period-off .heading-small { color: #9AA3AC; }
+.subsidy-column.is-period-off { background-color: #FAFBFC; }
+.subsidy-column.is-period-off .subsidy-column__location,
+.subsidy-column.is-period-off .subsidy-column__category,
+.subsidy-column.is-period-off .subsidy-column__figure b,
+.subsidy-column.is-period-off .progress__label,
+.subsidy-column.is-period-off .progress__figure { color: #8A939B; }
+.subsidy-column.is-period-off .progress__mask { filter: grayscale(1); opacity: 0.55; }
+.subsidy-column__badge { margin-left: 0.375rem; vertical-align: middle; }
+
+/* [ISS-137] 예산현황 금액 — 원천 컬럼 미정(개발 협의), 값은 목업 */
+.budget-amount {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0.125rem 0 0.75rem;
+  font-size: 0.875rem;
+}
+.budget-amount__item { display: flex; align-items: baseline; gap: 0.375rem; }
+.budget-amount__label { color: #51606E; }
+.budget-amount__value { font-weight: 700; color: #26303A; }
+.budget-amount__note { flex: 1 0 100%; color: #7A8794; font-size: 0.75rem; line-height: 1.5; }
+#modalArticleDetail.is-period-off .budget-amount__value { color: #8A939B; }
+
+/* [ISS-137] 시안 선택 (프로토 전용 — 공단 선택용) */
+.plan-switch {
+  margin: 0 0 0.75rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid #C7D7E6;
+  border-radius: 0.5rem;
+  background-color: #F3F8FD;
+}
+.plan-switch__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.plan-switch__title { font-size: 0.875rem; font-weight: 700; color: #1B4F84; }
+.plan-switch__desc { margin: 0.5rem 0 0; font-size: 0.8125rem; color: #3B4652; line-height: 1.6; }
+.plan-switch__desc b { color: #1B4F84; }
+.plan-switch__desc .con { color: #9A4A2F; }
+
+/* [시안 4] 접수 종료 · 다음 접수 셀 */
+.next-notice__closed { display: block; font-weight: 700; color: #26303A; }
+.next-notice__label { display: block; margin-top: 0.25rem; font-size: 0.75rem; color: #7A8794; }
+.next-notice__value { display: block; font-size: 0.8125rem; color: #3B4652; }
+.next-notice__none { display: block; font-size: 0.8125rem; color: #9A4A2F; }
+#myGrid .ag-row.is-period-off .next-notice__closed { color: #51606E; }
+
+/* [ISS-137] v1.02 개선안 요약 상자 (프로토 전용) */
+.v102-note { margin: 0 0 0.875rem; border: 1px dashed #9CC6B4; border-radius: 0.625rem; background-color: #F4FBF8; }
+.v102-note > summary { padding: 0.625rem 0.875rem; cursor: pointer; font-size: 0.875rem; font-weight: 700; color: #16694C; }
+.v102-note__inner { padding: 0 0.875rem 0.875rem; font-size: 0.8125rem; color: #3B4652; line-height: 1.65; }
+.v102-note__inner dt { font-weight: 700; color: #16694C; margin-top: 0.5rem; }
+.v102-note__inner dd { margin: 0 0 0.125rem; }
 </style>
 
       <div class="contents-wrapper">
@@ -468,6 +564,72 @@
                   </div>
                 </div>
                 <!-- //게시판 도구모음 -->
+                <!-- [ISS-137] 시안 선택 (프로토 전용 — 공단이 직접 골라 보기 위한 전환) -->
+                <div class="plan-switch">
+                  <div class="plan-switch__head">
+                    <span class="proposal-tag">프로토타입</span>
+                    <span class="plan-switch__title">마감 표현 시안 선택</span>
+                    <div class="radios">
+                      <div class="radio radio--chip">
+                        <input type="radio" id="plan1" name="planPick" value="1" class="radio__input" />
+                        <label for="plan1" class="radio__label"><span>시안 1 · 현행 유지</span></label>
+                      </div>
+                      <div class="radio radio--chip">
+                        <input type="radio" id="plan2" name="planPick" value="2" checked class="radio__input" />
+                        <label for="plan2" class="radio__label"><span>시안 2 · 비활성 처리</span></label>
+                      </div>
+                      <div class="radio radio--chip">
+                        <input type="radio" id="plan4" name="planPick" value="4" class="radio__input" />
+                        <label for="plan4" class="radio__label"><span>시안 4 · 다음 접수 안내</span></label>
+                      </div>
+                    </div>
+                  </div>
+                  <p class="plan-switch__desc" id="planDesc"></p>
+                </div>
+                <!-- [ISS-137] v1.02 개선안 요약 (프로토 전용 — 실제 화면에는 노출하지 않습니다) -->
+                <details class="v102-note">
+                  <summary>v1.02 개선안 A~F — 접수기간 축 · 비활성 처리 · 예산 금액 (프로토 전용 안내)</summary>
+                  <div class="v102-note__inner">
+                    <dl>
+                      <dt>A. 상태 판정에 접수기간을 먼저</dt>
+                      <dd>① 접수기간(공고 차수) &rarr; ② 기간 안일 때만 잔여 대수. 기간 전 <b>접수 예정</b> / 기간 지남 <b>마감</b> / 기간 중에만 <b>신청 가능</b>. 운영 <code>psLocalList.jsp</code> 1302 <code>quickStatus</code>는 잔여만 보고 기간을 보지 않아, 마감된 지자체도 잔여가 많으면 신청할 수 있는 것처럼 보였습니다.</dd>
+                      <dt>B. 기간 밖 비활성 (회의 안건 4 — C안)</dt>
+                      <dd>기간 밖 행·카드는 회색 + 상태 배지. <b>수치는 지우거나 0으로 바꾸지 않고 그대로</b> 둡니다(추경으로 접수가 재개될 수 있어서).</dd>
+                      <dt>C. 마감임박 &mdash; <span class="proposal-tag">제안안</span> 확정 전</dt>
+                      <dd>아래 「마감임박 단계 보기」를 켜면 나타납니다. 기준은 근거 문서의 값만 씁니다.<br>
+                        &middot; <b>구분별 잔여 배지</b> = 잔여 10대 이하 <b>또는</b> 공고 대비 5% 이하 (운영 <code>quickStatus</code> 1302 · ISS-128 이식명세 §6)<br>
+                        &middot; <b>지자체 접수상태</b> = 마감 30일 전 <b>또는</b> 소진율 80% 이상 (핸드오프 v0.1 「접수상태 산식」, 주간보고 컨펌 예정)<br>
+                        소진율의 예산소진율 쪽 원천은 <b>미정(개발 협의)</b> &rarr; 지금은 선정/공고만으로 계산합니다.</dd>
+                      <dt>D. 시간 기준</dt>
+                      <dd>운영은 <b>서버 시각</b> 기준으로 판정해야 합니다. 운영 <code>nowStamp()</code> 1267은 PC 시각을 써서 이용자 PC 시계가 틀리면 판정도 틀립니다. 프로토는 아래 기준 일시를 고정해 네 가지 상태를 모두 재현합니다.</dd>
+                      <dt>E. 정렬</dt>
+                      <dd>기본 정렬에서 <b>접수 중 &rarr; 접수 예정 &rarr; 기간 밖</b> 순. 같은 상태 안에서는 원래 순서를 유지합니다.</dd>
+                      <dt>F. 예산 = 금액 (네 시안 공통) <span class="mock-tag">목업 값</span></dt>
+                      <dd>공단 요청 「공고대수는 목표치라 잔여대수도 정확하지 않다 &rarr; 예산을 %가 아니라 정확한 금액으로」를 반영했습니다.
+                        운영 <code>psLocalList.jsp</code> 1386~1390 의 <b>소진 예산 % &middot; 잔여 예산 %</b>와 1370 <b>예산 소진률</b>은 모두 <b>선정대수 &divide; 공고대수</b>로 만든 값이라 실제 돈이 아닙니다 &rarr; <b>예산 총액 / 사용(확정) 금액 / 남은 예산</b> 금액으로 바꿨습니다.
+                        값은 목업입니다. 원천 칼럼과 「사용」의 기준(선정 기준인지 지급 기준인지)은 <b>미정(개발 협의)</b>입니다.
+                        <br>※ 처음 나눴던 <b>시안 3(예산 금액)</b>은 네 시안 모두에 들어가므로 별도 시안에서 빼고 공통으로 합쳤습니다.</dd>
+                      <dt>H. 대수는 「목표」임을 분명히</dt>
+                      <dd>공고대수는 <b>공고(목표) 대수</b>로 읽히게 바꾸고, 잔여대수는 강조를 낮춰 보조 정보로 내렸습니다. 정의&middot;주의 문구는 운영 화면에 이미 있는 「대수 기준 안내」(<code>psLocalList.jsp</code> 312&middot;322)를 그대로 씁니다.</dd>
+                    </dl>
+                  </div>
+                </details>
+                <!-- [ISS-137] 판정 기준 일시 · 마감임박 제안안 토글 -->
+                <div class="period-bar">
+                  <span>판정 기준 : <b>서버 시각</b> &mdash; 프로토는 아래 값으로 고정합니다
+                    <input type="date" id="basisDay" class="text-input text-input--small" title="판정 기준일 (프로토 전용)" />
+                    <input type="time" id="basisTime" class="text-input text-input--small" title="판정 기준시각 (프로토 전용)" />
+                    <span class="period-bar__time" id="periodBasisTime"></span>
+                  </span>
+                  <span class="period-bar__spacer"></span>
+                  <span class="period-bar__legend">
+                    <span class="proposal-tag">제안안</span>
+                    <span class="checkbox">
+                      <input type="checkbox" id="chkNearDeadline" class="checkbox__input" />
+                      <label for="chkNearDeadline" class="checkbox__label">마감임박 단계 보기 (기준 확정 전)</label>
+                    </span>
+                  </span>
+                </div>
                 <!-- 게시판 목록 -->
                 <div class="board-list">
                   <!-- 표형 -->
@@ -590,6 +752,8 @@
                   </div>
                   <section class="section" id="detailChoiceSection">
                     <h2 class="heading-label">예산현황 (선정 기준)<span class="period-off-tag" style="display:none;">참고용 현황</span></h2>
+                    <!-- [ISS-137] 예산을 대수가 아니라 금액으로 (공단 요청). 값은 목업 · 원천 컬럼 미정(개발 협의) -->
+                    <div class="budget-amount" id="detailBudgetAmount"></div>
                     <div class="progress-wrapper">
                       <div class="progress-container">
                         <div class="progress progress--stacked">
@@ -708,6 +872,8 @@
   var TODAY = '2026-08-24';   /* 기준일 (YYYY-MM-DD) */
   var NOW_TM = '09:00';       /* 기준시각 (HH:MM) — 마감시각이 등록된 차수 판정에 사용 */
   var NOW_STAMP = TODAY + ' ' + NOW_TM;
+  /* [ISS-137] 운영은 서버 시각으로 판정해야 한다(운영 nowStamp() 1267 은 PC 시각).
+     프로토는 아래 기준 일시 입력으로 접수 예정 / 접수 중 / 마감을 모두 재현한다. */
 
   // 서버 데이터 파싱
   function parseJsonBlock(id) {
@@ -824,6 +990,159 @@
     });
     return { open: !!openStep, openStep: openStep, closedStep: closedStep, nextStep: nextStep };
   }
+
+  /* ===== [ISS-137] 접수기간 축을 먼저 보는 상태 판정 =====================
+     판정 순서 ① 접수기간(공고 차수) → ② 기간 안일 때만 잔여 대수.
+     운영 psLocalList.jsp 는 ①이 없다 — quickStatus(1302)는 잔여만 보고,
+     기간은 isDeadlineClosed(534)의 '마감' 뱃지로만 따로 붙어서
+     "마감인데 신청할 수 있는 것처럼 보인다"는 민원이 났다(회의 안건 4).
+     판정 기준 시각은 서버 시각이어야 한다 — 운영 nowStamp()(1267)는 PC 시각. */
+  var PERIOD_STATE = {
+    open:   { key: 'open',   text: '접수 중',      badge: 'badge--success',   off: false },
+    before: { key: 'before', text: '접수 예정',    badge: 'badge--secondary', off: true  },
+    closed: { key: 'closed', text: '마감',          badge: 'badge--error',     off: true  },
+    none:   { key: 'none',   text: '접수기간 아님', badge: 'badge--secondary', off: true  }
+  };
+  var PERIOD_SORT = { open: 0, before: 1, closed: 2, none: 3 };
+
+  function periodState(localCd) {
+    var st = receiptState(localCd);
+    if (st.open) return PERIOD_STATE.open;
+    if (st.nextStep) return PERIOD_STATE.before;   // 다음 차수 시작 전 (차수 사이 포함)
+    if (st.closedStep) return PERIOD_STATE.closed;
+    return PERIOD_STATE.none;                      // 신청기간 미등록
+  }
+
+  /* [ISS-137 · 제안안] 마감임박 — 기준 확정 전이라 토글(#chkNearDeadline)로만 켠다.
+     ① 지자체 접수상태 : 마감 30일 전 또는 소진율 80% 이상
+        (핸드오프 v0.1 '접수상태 산식', 주간보고 컨펌 예정)
+        소진율 = max(예산소진율, 선정/공고) 인데 예산소진율 원천이 미정(개발 협의)이라
+        여기서는 선정/공고만 쓴다.
+     ② 구분별 잔여 배지 : 잔여 10대 이하 또는 공고 대비 5% 이하
+        (운영 quickStatus 1302 · ISS-128 이식명세 §6 remainState) — 아래 quickStatus 에서 처리. */
+  var NEAR_DAYS = 30;
+  var NEAR_USED_RATE = 0.8;
+  var showNearDeadline = false;
+
+  function daysLeft(localCd) {
+    var end = lastEndDay(localCd);
+    if (!end) return null;
+    var e = new Date(end.substring(0, 10) + 'T23:59:00');
+    var n = new Date(NOW_STAMP.replace(' ', 'T') + ':00');
+    if (isNaN(e.getTime()) || isNaN(n.getTime())) return null;
+    return Math.floor((e - n) / 86400000);
+  }
+
+  function isNearDeadline(localCd, tcnt) {
+    if (!showNearDeadline) return false;
+    var d = daysLeft(localCd);
+    if (d !== null && d >= 0 && d <= NEAR_DAYS) return true;
+    var total = toNum(tcnt);
+    if (total > 0 && toNum(choiceByLocal[localCd]) / total >= NEAR_USED_RATE) return true;
+    return false;
+  }
+
+  /* [시안 4] 다음 접수 — 아직 시작하지 않은 다음 차수 공고가 데이터에 있으면 그 기간,
+     없으면 「등록된 추가 공고 없음 · 지자체 문의」 + 담당자 안내(상세 팝업과 같은 원천).
+     ※ 「남은 물량은 재배정된다」 같은 정책 설명은 근거가 없어 쓰지 않는다. */
+  function nextNotice(localCd) {
+    var st = receiptState(localCd);
+    if (st.nextStep) {
+      return { has: true, label: stepName(st.nextStep), text: periodText(localCd, st.nextStep) };
+    }
+    return { has: false };
+  }
+
+  function contactOf(row) {
+    if (!phoneInfoCache) return null;
+    return phoneInfoCache.filter(function(p) {
+      return p.LOCAL_NM === row.localNm && p.SHORT_AREA_NM === row.sido;
+    })[0] || null;
+  }
+
+  // 목록·카드에 붙일 상태 (기간 우선, 접수 중일 때만 제안안 마감임박)
+  function listState(row) {
+    var st = periodState(row.localCd);
+    if (st.key === 'open' && isNearDeadline(row.localCd, row.tcnt)) {
+      return { key: 'near', text: '마감임박', badge: 'badge--warning', off: false, proposal: true };
+    }
+    return st;
+  }
+
+  /* ===== [ISS-137] 마감 표현 시안 ========================================
+     네 시안의 차이는 「접수기간이 지났을 때 어떻게 보이나」뿐이다.
+     접수기간 판정(A) · 서버 시각(D) · 정렬(E) · 예산 금액(F)은 전 시안 공통.
+     설명 문구는 회의 안건 4(2026-08-24 보고) 선택지 원문을 그대로 쓴다. */
+  var PLAN = '2';
+  var PLAN_DESC = {
+    '1': '<b>A안 · 현행 유지 — 실제 수량 + 마감 뱃지.</b> 데이터는 정확하나 <span class="con">오인 소지가 남음</span>. '
+       + '다만 운영과 달리 마감 판정에 접수기간을 넣어, 기간이 지나면 잔여가 남아 있어도 「마감」으로 바로잡습니다.',
+    '2': '<b>C안 · 수량은 유지하되 「접수기간 아님」 상태를 명시하고 비활성 처리.</b> 수치 정확성과 오인 방지를 함께 확보. '
+       + '회의 안건의 <span class="con">별도 개선안 시안</span>에 해당합니다.',
+    '4': '<b>권고안 · 다음 접수 안내 중심.</b> 기간이 끝난 지역은 수량 대신 「이번 공고 접수 종료」와 「다음 접수」를 보여 주고, 잔여 수량은 상세 팝업으로 내립니다. '
+       + '이용자가 잔여 대수를 보고 「추경 하는 거냐」고 묻는 문의를 줄이는 것이 목적입니다. '
+       + '<span class="con">우려 : 목록에서 수량이 바로 보이지 않아 수치를 찾는 이용자는 상세를 한 번 더 열어야 합니다.</span>'
+  };
+
+  // 기간 밖 회색(비활성) 처리 여부 — 시안 2·4 만
+  function planGraysOff(st) { return (PLAN === '2' || PLAN === '4') && st.off; }
+
+  var openDetailRow = null;   // [ISS-137] 제안안 토글 시 열려 있는 상세를 다시 그리기 위해
+
+  // [ISS-137] 판정 기준 일시(프로토 전용) · 마감임박 제안안 토글
+  function redrawForBasis() {
+    applyData();
+    if ($('#modalArticleDetail').hasClass('is-active') && openDetailRow) openDetail(openDetailRow);
+  }
+
+  $(function() {
+    $('#basisDay').val(TODAY);
+    $('#basisTime').val(NOW_TM);
+    $('#periodBasisTime').text(NOW_STAMP);
+
+    $('#basisDay, #basisTime').on('change', function() {
+      var d = $('#basisDay').val() || TODAY;
+      var t = $('#basisTime').val() || NOW_TM;
+      NOW_STAMP = d + ' ' + t;
+      $('#periodBasisTime').text(NOW_STAMP);
+      redrawForBasis();
+    });
+
+    $('#chkNearDeadline').on('change', function() {
+      showNearDeadline = $(this).prop('checked');
+      redrawForBasis();
+    });
+
+    // [ISS-137] 마감 표현 시안 전환
+    function applyPlan() {
+      $('#planDesc').html(PLAN_DESC[PLAN] || '');
+      if (gridApi) {
+        gridApi.setGridOption('columnDefs', columnDefs.map(function(c) {
+          if (c.field !== 'deadline') return c;
+          return $.extend({}, c, { headerName: PLAN === '4' ? '접수 상태 · 다음 접수' : '신청 마감',
+                                   width: PLAN === '4' ? 260 : 160 });
+        }));
+      }
+      redrawForBasis();
+    }
+
+    $('input[name=planPick]').on('change', function() {
+      PLAN = $(this).val();
+      // 시안 4 는 담당자 안내를 목록에서도 쓰므로 미리 받아 둔다
+      if (PLAN === '4' && !phoneInfoCache) {
+        $.ajax({
+          type: 'POST', url: '/buySupprt/callPopLocalPhoneInfo.do', dataType: 'json',
+          data: { arg1: MODEL_GUBUN, arg2: CAR_TYPE, arg3: YEAR1 },
+          success: function(data) { phoneInfoCache = (data && data.list) ? data.list : []; applyPlan(); },
+          error: function() { phoneInfoCache = []; applyPlan(); }
+        });
+        return;
+      }
+      applyPlan();
+    });
+
+    $('#planDesc').html(PLAN_DESC[PLAN] || '');
+  });
 
   function stepName(step) { return NOTICE_KIND[step] || ('공고 ' + step); }
 
@@ -975,11 +1294,57 @@
     var s2 = document.createElement('span');
     s2.className = 'heading-small text-description';
     s2.textContent = params.data.localNm;
-    txt.appendChild(s1);
-    txt.appendChild(document.createElement('br'));
+    // [ISS-137] 시도명 우측에 접수상태 배지 (운영 psLocalList.jsp 736~746 과 같은 자리)
+    var head = document.createElement('div');
+    head.className = 'ag-location-head';
+    head.appendChild(s1);
+    var lst = listState(params.data);
+    var badge = document.createElement('span');
+    badge.className = 'badge badge--rounded badge--small ' + lst.badge;
+    badge.textContent = lst.text;
+    head.appendChild(badge);
+    txt.appendChild(head);
     txt.appendChild(s2);
     wrap.appendChild(btn);
     wrap.appendChild(txt);
+    return wrap;
+  }
+
+  /* [시안 4] 신청 마감 셀 — 기간이 끝났으면 수량 대신 「이번 공고 접수 종료」 + 「다음 접수」 */
+  function deadlineRenderer(params) {
+    var d = params.data;
+    if (PLAN !== '4' || !periodState(d.localCd).off) return params.value || '-';
+
+    var wrap = document.createElement('div');
+    var head = document.createElement('strong');
+    head.className = 'next-notice__closed';
+    head.textContent = '이번 공고 접수 종료';
+    wrap.appendChild(head);
+
+    var lab = document.createElement('span');
+    lab.className = 'next-notice__label';
+    lab.textContent = '다음 접수';
+    wrap.appendChild(lab);
+
+    var nx = nextNotice(d.localCd);
+    if (nx.has) {
+      var v = document.createElement('span');
+      v.className = 'next-notice__value';
+      v.textContent = nx.label + ' ' + nx.text;
+      wrap.appendChild(v);
+    } else {
+      var none = document.createElement('span');
+      none.className = 'next-notice__none';
+      none.textContent = '등록된 추가 공고 없음 · 지자체 문의';
+      wrap.appendChild(none);
+      var c = contactOf(d);
+      if (c && (c.PART_NM || c.PART_PHONE)) {
+        var ct = document.createElement('span');
+        ct.className = 'next-notice__value';
+        ct.textContent = [c.PART_NM, c.PART_PHONE].filter(Boolean).join(' · ');
+        wrap.appendChild(ct);
+      }
+    }
     return wrap;
   }
 
@@ -1011,14 +1376,14 @@
     { field: 'carNm', headerName: '차종', flex: 1, minWidth: 110, rowSpan: spanBySub, cellClass: spanClass(spanBySub) },
     { field: 'noticeKind', headerName: '공고종류', width: 100, cellRenderer: noticeKindRenderer },
     { field: 'period', headerName: '공고별 접수기간', flex: 1.6, minWidth: 285 },
-    { field: 'deadline', headerName: '신청 마감', width: 160 },
+    { field: 'deadline', headerName: '신청 마감', width: 160, cellRenderer: deadlineRenderer, autoHeight: true },
     { headerName: '대수 현황',
       children: [
-        { field: 'stepCnt', headerName: '공고', width: 72, rowSpan: spanBySub, cellClass: spanClass(spanBySub) },
+        { field: 'stepCnt', headerName: '공고(목표)', width: 86, rowSpan: spanBySub, cellClass: spanClass(spanBySub) },
         { field: 'recei', headerName: '접수', width: 72, rowSpan: spanBySub, cellClass: spanClass(spanBySub) },
         { field: 'choice', headerName: '선정', width: 72, rowSpan: spanBySub, cellClass: spanClass(spanBySub, 'ag-cell-point') },
         { field: 'relea', headerName: '출고', width: 72, rowSpan: spanBySub, cellClass: spanClass(spanBySub) },
-        { field: 'choiceRemain', headerName: '선정잔여', width: 100, rowSpan: spanBySub, cellClass: spanClass(spanBySub, 'ag-cell-point') },
+        { field: 'choiceRemain', headerName: '선정잔여', width: 100, rowSpan: spanBySub, cellClass: spanClass(spanBySub) },
         { field: 'resi', headerName: '출고잔여', width: 100, rowSpan: spanBySub, cellClass: spanClass(spanBySub) }
       ]
     },
@@ -1043,7 +1408,10 @@
     overlayNoRowsTemplate: '<span>조회된 내용이 없습니다.</span>',
     getRowClass: function(params) {
       var p = { data: params.data, node: params.node, api: params.api };
-      return (spanByLocal(p) > 1 || spanBySub(p) > 1) ? 'ag-row-span' : '';
+      var cls = (spanByLocal(p) > 1 || spanBySub(p) > 1) ? ['ag-row-span'] : [];
+      // [ISS-137] 접수기간 밖이면 회색(C안) — 수치는 지우지 않는다
+      if (planGraysOff(periodState(params.data.localCd))) cls.push('is-period-off');
+      return cls.join(' ');
     }
   };
 
@@ -1083,6 +1451,13 @@
       r.groupId = rows.length > 1 ? base.localCd : undefined;
       r.subGroupId = rows.length > 1 ? (base.localCd + '|' + r.carNm) : undefined;
     });
+    // [시안 4] 기간이 끝난 지역은 목록에서 수량을 내리고 상세 팝업에서만 보여 준다
+    if (PLAN === '4' && periodState(base.localCd).off) {
+      rows.forEach(function(r) {
+        r.stepCnt = '—'; r.recei = '—'; r.choice = '—';
+        r.relea = '—'; r.choiceRemain = '—'; r.resi = '—';
+      });
+    }
     return rows;
   }
 
@@ -1102,9 +1477,10 @@
       var choiceRemainTxt = hasData ? fmt(Math.max(0, toNum(row.tcnt) - choiceNum)) : '-';
       var rateC = toNum(row.tcnt) > 0 ? Math.min(100, Math.round(choiceNum / toNum(row.tcnt) * 100)) : 0;
       var rateR = toNum(row.tcnt) > 0 ? Math.min(100, Math.round(toNum(row.relea) / toNum(row.tcnt) * 100)) : 0;
+      var lst = listState(row);
       var $card = $(
         '<li class="column-list__item">' +
-          '<div class="subsidy-column">' +
+          '<div class="subsidy-column' + (planGraysOff(lst) ? ' is-period-off' : '') + '">' +
             '<div class="subsidy-column__header">' +
               '<strong class="subsidy-column__location"></strong>' +
               '<div class="subsidy-column__category"></div>' +
@@ -1115,12 +1491,12 @@
             '</div>' +
             '<button type="button" class="column-list__link js-card-detail">' +
               '<div class="subsidy-column__figure"><ul>' +
-                '<li><span>공고</span><b class="fig-tcnt"></b></li>' +
+                '<li><span>공고(목표)</span><b class="fig-tcnt"></b></li>' +
                 '<li><span>접수</span><b class="fig-recei"></b></li>' +
                 '<li><span>출고</span><b class="fig-relea"></b></li>' +
                 '<li class="cell-point"><span>선정</span><b class="fig-choice"></b></li>' +
                 '<li><span>출고잔여</span><b class="fig-resi"></b></li>' +
-                '<li class="cell-point"><span>선정잔여</span><b class="fig-choice-remain"></b></li>' +
+                '<li><span>선정잔여</span><b class="fig-choice-remain"></b></li>' +
               '</ul></div>' +
               '<div class="subsidy-column__progress">' +
                 '<div class="progress progress--bar" style="--value: ' + rateC + '">' +
@@ -1141,7 +1517,8 @@
             '</button>' +
           '</div>' +
         '</li>');
-      $card.find('.subsidy-column__location').text(row.sido + ' ' + row.localNm);
+      $card.find('.subsidy-column__location').text(row.sido + ' ' + row.localNm)
+        .append($('<span>', { 'class': 'badge badge--rounded badge--small subsidy-column__badge ' + lst.badge, text: lst.text }));
       $card.find('.subsidy-column__category').text(row.carNm);
       $card.find('.fig-tcnt').text(row.tcnt);
       $card.find('.fig-recei').text(row.recei);
@@ -1149,6 +1526,25 @@
       $card.find('.fig-choice').text(choiceTxt);
       $card.find('.fig-resi').text(row.resi);
       $card.find('.fig-choice-remain').text(choiceRemainTxt);
+      // [시안 4] 기간이 끝난 지역 카드는 수량 대신 접수 종료 · 다음 접수
+      if (PLAN === '4' && periodState(row.localCd).off) {
+        var nx = nextNotice(row.localCd);
+        var c = contactOf(row);
+        var $fig = $card.find('.subsidy-column__figure').empty();
+        $fig.append($('<strong>', { 'class': 'next-notice__closed', text: '이번 공고 접수 종료' }));
+        $fig.append($('<span>', { 'class': 'next-notice__label', text: '다음 접수' }));
+        if (nx.has) {
+          $fig.append($('<span>', { 'class': 'next-notice__value', text: nx.label + ' ' + nx.text }));
+        } else {
+          $fig.append($('<span>', { 'class': 'next-notice__none', text: '등록된 추가 공고 없음 · 지자체 문의' }));
+          if (c && (c.PART_NM || c.PART_PHONE)) {
+            $fig.append($('<span>', { 'class': 'next-notice__value',
+              text: [c.PART_NM, c.PART_PHONE].filter(Boolean).join(' · ') }));
+          }
+        }
+        $card.find('.subsidy-column__progress').remove();
+      }
+
       $card.find('.js-card-bookmark').on('click', function(e){
         e.stopPropagation();
         toggleBookmark(row.localCd);
@@ -1181,6 +1577,12 @@
       if (!byLocal[r.localCd]) { byLocal[r.localCd] = []; localsOrder.push(r.localCd); }
       byLocal[r.localCd].push(r);
     });
+
+    // [ISS-137] 기본 정렬 = 접수 중 → 접수 예정 → 기간 밖. 같은 상태끼리는 원래 순서 유지
+    localsOrder = localsOrder
+      .map(function(cd, i) { return { cd: cd, i: i, s: PERIOD_SORT[periodState(cd).key] }; })
+      .sort(function(a, b) { return a.s - b.s || a.i - b.i; })
+      .map(function(o) { return o.cd; });
 
     // 지자체별 표시행 생성 후 페이지당 MAX_ROWS_PER_PAGE 행 이내로 묶음 (지자체는 쪼개지 않음)
     var displayByLocal = {};
@@ -1411,25 +1813,78 @@
     return $seg.attr({ 'data-tip': tip, title: tip, tabindex: '0', 'aria-label': tip });
   }
 
-  // 예산현황 막대 — 선정 기준(선정대수 ÷ 공고대수) 소진/잔여
+  /* ===== [ISS-137] 예산현황을 금액으로 (공단 요청 「예산은 대수가 아니라 금액으로」) =====
+     ★ 값은 목업이다. 프로토 데이터(localListData)에 예산 금액 칼럼이 없다.
+       실제 원천 = PS_BUDGET 의 금액 칼럼 — 미정(개발 협의).
+       핸드오프 v0.1 은 공고'대수'만 PS_BUDGET 수동 입력으로 정의하고 금액은 정의하지 않았다.
+     ★ 대당 지원액(MOCK_UNIT_AMT)도 근거 없는 프로토 가정값이다.
+       실제는 차종·모델·지자체별 국비(PS_MODEL_GOV.GAMT)+지방비(PS_MODEL_LOCAL.LAMT) 합이라
+       지자체 예산 총액을 이 화면 데이터만으로는 만들 수 없다. 화면에 「목업 값」으로 표시한다. */
+  var MOCK_UNIT_AMT = { '전기승용': 15000000, '전기화물': 20000000, '전기승합': 70000000,
+                        '전기이륜': 2000000, '수소승용': 32500000, '수소화물': 200000000 };
+  var MOCK_UNIT_DEFAULT = 15000000;
+  var BUDGET_BASIS = '2026.11.27';   // 금액 기준 시각 — 운영은 집계 시각으로 대체(미정, 개발 협의)
+
+  function mockUnitAmt(carNm) { return MOCK_UNIT_AMT[carNm] || MOCK_UNIT_DEFAULT; }
+
+  // 억 원 단위 — 소수 첫째 자리까지, 1억 미만은 만 원으로
+  function amtText(won) {
+    if (won >= 100000000) return (Math.round(won / 10000000) / 10).toLocaleString('ko-KR') + '억 원';
+    return Math.round(won / 10000).toLocaleString('ko-KR') + '만 원';
+  }
+
+  // 지자체 예산 목업 — 총액 ≥ 사용 이 항상 성립하도록 같은 단가로 만든다
+  function budgetOf(row) {
+    var total = toNum(row.tcnt);
+    if (!total) return null;
+    var unit = mockUnitAmt(row.carNm);
+    var choiceNum = Math.min(total, toNum(choiceByLocal[row.localCd]));
+    var sum = total * unit;
+    var used = choiceNum * unit;
+    return { unit: unit, tcnt: total, choice: choiceNum, sum: sum, used: used,
+             left: Math.max(0, sum - used),
+             rate: sum > 0 ? Math.round(used / sum * 100) : 0 };
+  }
+
+  function renderBudgetAmount(row) {
+    var $box = $('#detailBudgetAmount').empty();
+    var b = budgetOf(row);
+    if (!b) return;
+    [['예산 총액', b.sum], ['사용(확정) 금액', b.used], ['남은 예산', b.left]].forEach(function(it) {
+      $box.append($('<div>', { 'class': 'budget-amount__item' })
+        .append($('<span>', { 'class': 'budget-amount__label', text: it[0] }))
+        .append($('<span>', { 'class': 'budget-amount__value', text: amtText(it[1]) })));
+    });
+    $box.append($('<div>', { 'class': 'budget-amount__note' })
+      .append($('<span>', { 'class': 'mock-tag', text: '목업 값' }))
+      .append(' ' + BUDGET_BASIS + ' 기준 · 공고(목표) ' + fmt(b.tcnt) + '대 × 대당 ' + amtText(b.unit)
+            + '(프로토 가정 단가), 사용 = 선정 ' + fmt(b.choice) + '대 × 같은 단가. '
+            + '예산 총액·사용 금액의 원천 칼럼과 「사용」의 기준(선정 기준인지 지급 기준인지)은 미정(개발 협의)입니다.'));
+  }
+
+  // 예산현황 막대 — 금액 기준(사용 ÷ 총액). 운영은 선정대수÷공고대수 를 '소진 예산 %'로 불렀는데
+  // 그 값은 돈이 아니어서 공단이 지적했다 → 막대 라벨도 금액으로 바꾼다.
+  // ※ 목업 단가가 구분별로 같아 비율 자체는 대수 비율과 같은 값이 된다(실데이터 연결 시 달라짐).
   function renderChoiceProgress(row) {
     var total = toNum(row.tcnt);
     var $bar = $('#detailChoiceBar').empty();
     if (!total) {
+      $('#detailBudgetAmount').empty();
       $('#detailChoiceSection').hide();
       return;
     }
     $('#detailChoiceSection').show();
-    var choiceNum = Math.min(total, toNum(choiceByLocal[row.localCd]));
-    var rate = Math.round(choiceNum / total * 100);
+    renderBudgetAmount(row);
+    var b = budgetOf(row);
+    var rate = b ? b.rate : 0;
     $bar.append(attachTip(
       $('<div>', { 'class': 'progress__segment', style: '--value: ' + rate })
-        .append($('<span>', { 'class': 'progress__figure', text: '소진 ' + rate + '%' })),
-      '선정 기준 · 소진   ' + fmt(choiceNum) + '대 (' + rate + '%)'));
+        .append($('<span>', { 'class': 'progress__figure', text: '사용 ' + amtText(b.used) })),
+      '사용(확정) 금액   ' + amtText(b.used) + ' (' + rate + '%)'));
     $bar.append(attachTip(
       $('<div>', { 'class': 'progress__fill', style: '--value: ' + (100 - rate) })
-        .append($('<span>', { 'class': 'progress__figure', text: '잔여 ' + (100 - rate) + '%' })),
-      '선정 기준 · 잔여   ' + fmt(total - choiceNum) + '대 (' + (100 - rate) + '%)'));
+        .append($('<span>', { 'class': 'progress__figure', text: '남은 예산 ' + amtText(b.left) })),
+      '남은 예산   ' + amtText(b.left) + ' (' + (100 - rate) + '%)'));
   }
 
   // 카테고리별 분포
@@ -1579,10 +2034,19 @@
     return items;
   }
 
-  // [ISS-135] 마감 판정 — 사용자 확정으로 2단계(0 이하=마감 / 그 외=신청 가능).
-  // 운영 psLocalList.jsp 는 3단계(마감 / 임박 / 신청 가능)이나 중간 임박 단계는 제거함.
-  function quickStatus(item) {
+  // [ISS-137] 판정 순서 ① 접수기간 → ② 기간 안일 때만 잔여 대수.
+  //   기간 밖이면 잔여가 남아 있어도 '신청 가능'으로 보이지 않게 한다(회의 안건 4).
+  // [ISS-135] 잔여 단계는 사용자 확정으로 2단계(0 이하=마감 / 그 외=신청 가능).
+  //   운영 psLocalList.jsp 1302 의 중간 '마감임박'은 제거했고,
+  //   [ISS-137 · 제안안] 토글(#chkNearDeadline)을 켤 때만 되살린다
+  //   — 잔여 10대 이하 또는 공고 대비 5% 이하 (이식명세 §6 remainState).
+  function quickStatus(item, localCd) {
+    var ps = periodState(localCd);
+    if (ps.off) return { mod: 'close', badge: ps.badge, text: ps.text };
     if (item.remain <= 0) return { mod: 'close', badge: 'badge--error', text: '마감' };
+    if (showNearDeadline && (item.remain <= 10 || (item.tcnt > 0 && item.remain / item.tcnt <= 0.05))) {
+      return { mod: 'warning', badge: 'badge--warning', text: '마감임박' };
+    }
     return { mod: 'open', badge: 'badge--success', text: '신청 가능' };
   }
 
@@ -1602,7 +2066,7 @@
     if (!items.length) { $('#detailQuickSection').hide(); return; }
     $('#detailQuickSection').show();
     quickCardOrder(items).forEach(function(it, i) {
-      var st = quickStatus(it);
+      var st = quickStatus(it, row.localCd);
       var $card = $('<div>', { 'class': 'quick-card quick-card--' + st.mod });
       $card.append($('<div>', { 'class': 'quick-card__label', style: '--dot: ' + QUICK_DOT[i % QUICK_DOT.length],
         text: it.label === '일반' ? '일반 (개인)' : it.label }));
@@ -1623,20 +2087,33 @@
     var choiceNum = Math.min(tcnt, choiceArr(row)[0]);
     var remain = Math.max(0, tcnt - choiceNum);
     var rate = Math.round(choiceNum / tcnt * 100);
-    function tile(label, value, unit, point) {
+    // [ISS-137] 잔여 라벨 옆 ⓘ 산식 — 운영 psLocalList.jsp 312 「대수 기준 안내」 문구 그대로
+    function tile(label, value, unit, point, formula) {
       var $t = $('<div>', { 'class': 'quick-tile' + (point ? ' quick-tile--point' : '') });
-      $t.append($('<div>', { 'class': 'quick-tile__label', text: label }));
+      var $lab = $('<div>', { 'class': 'quick-tile__label', text: label });
+      if (formula) {
+        $lab.append(' ').append($('<i>', { 'class': 'svg-icon info', 'aria-hidden': 'true',
+          title: formula, tabindex: '0', 'aria-label': formula }));
+      }
+      $t.append($lab);
       $t.append($('<div>', { 'class': 'quick-tile__value', text: value })
         .append(unit ? $('<small>', { text: unit }) : null));
       $wrap.append($t);
     }
-    tile('올해 지원 대수', fmt(tcnt), '대');
+    // [ISS-137] 공고대수는 '목표'이므로 강조를 금액으로 옮긴다.
+    //   운영 1370 의 '예산 소진률 %'(= 선정대수÷공고대수)는 돈이 아니라 공단 지적 대상 → 금액으로 교체.
+    var b = budgetOf(row);
+    tile('공고(목표) 대수', fmt(tcnt), '대');
     tile('선정 대수', fmt(choiceNum), '대');
-    tile('남은 대수(선정 기준)', fmt(remain), '대', true);
-    tile('예산 소진률', rate + '%', '');
+    tile('남은 대수(선정 기준)', fmt(remain), '대', false, '선정잔여 = 공고대수 − 선정대수');
+    if (b) {
+      tile('예산 총액', amtText(b.sum), '');
+      tile('남은 예산', amtText(b.left), '', true);
+    }
   }
 
   function openDetail(row, opener) {
+    openDetailRow = row;   // [ISS-137] 제안안 토글 재렌더용
     $('#detailTitle').text(row.sido + ' ' + row.localNm + ' — ' + row.carNm);
 
     renderPeriodNotice(row);

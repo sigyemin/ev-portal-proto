@@ -67,12 +67,13 @@ function workerNormalizeStat(cst, lm, cm) {
     if (code === '' || code === '0' || code === '8' || code === '9') return 'unknown';
     if (code === '1' || code === '4' || code === '5') return 'unavailable';
     if (code === '3') return 'charging';
+    if (code === '6') return 'reserved';
     if (code === '2') return lm === 'Y' ? 'limited' : 'available';
     return 'unknown';
 }
 
 // EvMapMarker.statOrder 와 동일 우선순위 복제 — 대표 상태(repState) 산출에 사용
-var WORKER_STAT_ORDER = { available: 8, charging: 7, limited: 6, unavailable: 5, unknown: 0 };
+var WORKER_STAT_ORDER = { available: 9, charging: 8, reserved: 7, limited: 6, unavailable: 5, unknown: 0 };
 
 var Station = function (sid, snm, x, y, hol, park, utime, ctp, chgeMange, skindt, zscode, limit, power, trf, smt, fl) {
     this.smt = (smt == "Y" ? "Y" : "N");

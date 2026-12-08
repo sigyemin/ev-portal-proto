@@ -30,6 +30,7 @@ var EvMapEvView = (function () {
 	var STATE_BADGE = {
 		available: { cls: 'badge--primary', label: '사용가능' },
 		charging: { cls: 'badge--secondary', label: '충전중' },
+		reserved: { cls: 'badge--info', label: '예약중' },
 		unavailable: { cls: 'badge--error', label: '사용불가' },
 		unknown: { cls: 'badge--warning', label: '상태미확인' },
 		limited: { cls: '', label: '이용자제한' }
@@ -84,7 +85,7 @@ var EvMapEvView = (function () {
 		(chargerList || []).forEach(function (row) {
 			var state = chargerState(row, cm);
 			if (state === 'available') c.available++;
-			else if (state === 'charging') c.charging++;
+			else if (state === 'charging' || state === 'reserved') c.charging++;
 			else c.etc++;
 		});
 		return c;
@@ -98,7 +99,7 @@ var EvMapEvView = (function () {
 			+ '<dd class="data-set__description">(대비 없음)</dd></dl>'
 			+ '<dl class="data-set data-set--positive"><dt class="data-set__label">사용중</dt>'
 			+ '<dd class="data-set__figure">' + c.charging + '</dd>'
-			+ '<dd class="data-set__description">(충전 진행)</dd></dl>'
+			+ '<dd class="data-set__description">(충전·예약)</dd></dl>'
 			+ '<dl class="data-set"><dt class="data-set__label">그 외</dt>'
 			+ '<dd class="data-set__figure">' + c.etc + '</dd>'
 			+ '<dd class="data-set__description">(점검·통신·중지)</dd></dl>'
@@ -208,6 +209,7 @@ var EvMapEvView = (function () {
 			+ '<p class="bullet bullet--refer">상태: '
 			+ '<span class="badge badge--small badge--light badge--primary">사용가능</span> '
 			+ '<span class="badge badge--small badge--light badge--secondary">충전중</span> '
+			+ '<span class="badge badge--small badge--light badge--info">예약중</span> '
 			+ '<span class="badge badge--small badge--light badge--error">사용불가</span> '
 			+ '<span class="badge badge--small badge--light badge--warning">상태미확인</span> '
 			+ '<span class="badge badge--small badge--light">이용자제한</span>'
