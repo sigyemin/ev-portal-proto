@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var CACHE_V = '20260922e';
+  var CACHE_V = '20261211b';
 
   /* ------------------------------------------------------------
      로그인 상태(프로토타입 전용 · localStorage)
@@ -78,18 +78,28 @@
     });
   }
 
-  /* 유틸영역만 교체 렌더(새로고침 없음). 언어 드롭다운/글씨크기 컨트롤은 보존. */
+  /* 유틸영역만 교체 렌더(새로고침 없음). 언어 드롭다운/글씨크기 컨트롤은 보존.
+     2026-12-11 상용 main.do 반영: 운영 header.jsp 원문대로 인증 영역은
+     .header__utility 의 직접 자식(언어선택 뒤, zoom-control 앞)에 넣는다.
+     (기존의 독립 .header__member 3행 구조는 header.jsp 에 없는 프로토 자체 디자인이었고,
+      ≤64rem 에서 display:none 되어 로그인·회원가입이 감쪽같이 사라졌다) */
   function renderAuthZone() {
-    /* 로그인 영역은 가이드 구조 ⑥(아이콘과 레이블) 자리 = .header__member */
-    var zones = document.querySelectorAll('.header__member');
-    if (!zones.length) return;
-    Array.prototype.forEach.call(zones, function (zone) {
-      zone.innerHTML = '';
-      var holder = document.createElement('div');
-      holder.innerHTML = authZoneHtml(readAuth());
-      translateIfEn(holder);
-      while (holder.firstChild) zone.appendChild(holder.removeChild(holder.firstChild));
-    });
+    var util = document.querySelector('.header__utility');
+    if (!util) return;
+    /* 이전 인증 상태 요소(user-profile / utility-menu) 제거 */
+    Array.prototype.forEach.call(
+      util.querySelectorAll(':scope > .user-profile, :scope > .utility-menu'),
+      function (n) { n.parentNode.removeChild(n); });
+    var holder = document.createElement('div');
+    holder.innerHTML = authZoneHtml(readAuth());
+    translateIfEn(holder);
+    var frag = document.createDocumentFragment();
+    while (holder.firstChild) frag.appendChild(holder.firstChild);
+    var anchor = util.querySelector('.dropdown--lang');
+    if (anchor && anchor.nextSibling) util.insertBefore(frag, anchor.nextSibling);
+    else util.appendChild(frag);
+    /* 운영 header.jsp:49 — 미로그인일 때만 header__utility--guest (header.jsp:22 규칙용) */
+    util.classList.toggle('header__utility--guest', !readAuth().loggedIn);
     syncAuthbar();
     renderAdminGnb();
   }
@@ -222,14 +232,15 @@
     ' <button type="button" class="button button--icon button--borderless button--menu"' +
     ' aria-label="모바일 메뉴 열기" aria-haspopup="true" aria-expanded="false" aria-controls="mobile-menu">' +
     ' <i class="svg-icon menu" aria-hidden="true"></i> <span class="button__label">메뉴열기</span> </button>' +
-    /* ⑥ 아이콘과 레이블 — 로그인 · 회원가입 (로고와 같은 행 우측) */
-    ' <div class="header__member">__AUTH__</div>' +
+    /* ⑥ 아이콘과 레이블 — 2026-12-11 상용 main.do 반영: 독립 .header__member(로고 우측 3행형) 제거.
+       운영 header.jsp 에 없는 요소였고 ≤64rem 에서 숨겨 로그인·회원가입이 안 보였다.
+       인증 영역은 아래 .header__utility 안 원문 위치에 renderAuthZone() 이 주입한다. */
     ' <div class="header__nav">' +
-    /* ④ 유틸리티 링크 그룹 — 언어 · 글자/화면 설정 (우측 상단) */
+    /* ④ 유틸리티 링크 그룹 — 언어 · 로그인/회원가입 · 글자/화면 설정 (우측 상단)
+       운영 header.jsp:49-108 원형: dropdown--lang → [인증영역] → zoom-control → POPUP */
     ' <div class="header__utility">' +
-    /* 모바일 전용 사본 — 좁은 화면에서는 헤더에 자리가 없어 슬라이드 패널 쪽에 노출한다.
-       CSS order 로 유틸(언어·글자크기) 아래 줄에 따로 놓는다. 데스크톱에서는 숨긴다. */
-    ' <div class="header__member header__member--mobile">__AUTH__</div>' +
+    /* (구) 모바일 전용 사본 header__member--mobile — 2026-12-11 제거.
+       운영은 PC/모바일이 .header__utility 하나를 공유하므로 사본이 필요 없다. */
     ' <div class="dropdown dropdown--lang"> <div class="dropdown-selector">' +
     ' <button type="button" class="dropdown-selector__button" aria-haspopup="listbox" aria-expanded="false">' +
     ' <i class="svg-icon global" aria-hidden="true"></i>' +
@@ -248,9 +259,11 @@
     ' <button type="button" class="button button--xsmall button--zoom-minus" aria-label="글씨크기 작게">' +
     ' <span class="button__label">글씨크기 작게</span> <i class="svg-icon zoom-minus" aria-hidden="true"></i> </button>' +
     ' </div>' +
-    /* 메인 공지 팝업 다시 열기 — 운영 header.jsp 와 동일한 컴포넌트·위치
-       (.header__utility 안 zoom-control 다음, button--xsmall button--link) */
-    ' <button type="button" id="btnMainNoticeOpen" class="button button--xsmall button--link" aria-haspopup="dialog">' +
+    /* 메인 공지 팝업 다시 열기 — 운영 header.jsp:106 원문(기본 숨김).
+       노출은 팝업이 실제 화면에 있을 때만: 메인은 mainNoticePopup.js 의 show(),
+       서브 화면은 아래 injectNoticePopup() 이 대체 팝업용으로 꺼준다. */
+    ' <button type="button" id="btnMainNoticeOpen" class="button button--xsmall button--link" aria-haspopup="dialog"' +
+    ' aria-controls="modalMainNotice" aria-expanded="false" style="display:none;">' +
     ' <span class="button__label">POPUP</span> </button>' +
     ' </div>' +
     /* ⑦ 메인 메뉴 */
@@ -370,8 +383,13 @@
     el.classList.add('is-active');
     el.setAttribute('aria-hidden', 'false');
     document.body.classList.add('no-scroll');
+    /* 셸 대체 팝업도 운영과 동일하게 dim(흐림)을 얹는다(원문 팝업은 ui-common openModal 이 처리) */
+    var dim = document.querySelector('.dimmed');
+    if (dim) dim.classList.add('is-show');
     var m = el.querySelector('.modal');
     if (m) { try { m.focus(); } catch (e) {} }
+    var op = document.getElementById('btnMainNoticeOpen');
+    if (op) op.setAttribute('aria-expanded', 'true');
   }
 
   function closeNotice() {
@@ -379,11 +397,15 @@
     if (!el) return;
     el.classList.remove('is-active');
     el.setAttribute('aria-hidden', 'true');
+    var op = document.getElementById('btnMainNoticeOpen');
+    if (op) op.setAttribute('aria-expanded', 'false');
     /* 다른 모달이 열려 있지 않을 때만 스크롤 잠금을 푼다 */
     if (!document.querySelector('.modal-container.is-active')) {
       document.body.classList.remove('no-scroll');
       document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
+      var dim2 = document.querySelector('.dimmed');
+      if (dim2) dim2.classList.remove('is-show');
     }
   }
 
@@ -419,8 +441,15 @@
       if (e.key === 'Escape' && el.classList.contains('is-active')) closeNotice();
     });
 
+    /* 서브 화면 대체 팝업용: header.jsp:106 대로 기본 숨김인 POPUP 버튼을
+       대체 팝업이 주입된 화면에서만 꺼주고, control 대상을 셸 팝업으로 바꾼다.
+       (메인 화면은 위 가드에서 빠져나가므로 mainNoticePopup.js 가 원문대로 show() 한다) */
     var opener = document.getElementById('btnMainNoticeOpen');
-    if (opener) opener.addEventListener('click', openNotice);
+    if (opener) {
+      opener.style.display = '';
+      opener.setAttribute('aria-controls', 'modalProtoNotice');
+      opener.addEventListener('click', openNotice);
+    }
 
     /* 메인 화면에서는 진입 시 자동 노출 */
     var isMain = /(^|\/)(index\.html)?(\?|#|$)/.test(location.pathname.split('/').pop() || 'index.html');
@@ -657,11 +686,23 @@
     document.head.appendChild(l);
   }
 
+  /* 운영 footer.jsp 의 레이아웃 dim(흐림) 레이어 — 원문 그대로의 정적 마크업이 각 화면에 있으나
+     누락 화면 대비용 안전망(멱등). ui-common.js 가 .dimmed.is-show 를 토글하고 클릭 닫기를 바인딩한다. */
+  function injectDimmed() {
+    if (document.querySelector('.dimmed')) return;
+    var d = document.createElement('div');
+    d.className = 'dimmed';
+    document.body.appendChild(d);
+  }
+
   function inject() {
     injectIdentityCss();
+    injectDimmed();
     var h = document.getElementById('header-slot');
-    if (h) h.outerHTML = HEADER.replace('__GNB__', gnbHtml())
-      .split('__AUTH__').join(authZoneHtml(readAuth()));
+    if (h) h.outerHTML = HEADER.replace('__GNB__', gnbHtml());
+    /* 인증 영역(로그인·회원가입 / 사용자명·마이페이지·로그아웃) — 운영 header.jsp 원문 위치인
+       .header__utility 직접 자식으로 주입. 2026-12-11 상용 main.do 반영(기존 __AUTH__ 자리 이동). */
+    renderAuthZone();
     var f = document.getElementById('footer-slot');
     if (f) f.outerHTML = FOOTER;
 

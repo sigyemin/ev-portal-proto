@@ -74,6 +74,21 @@
     background-color: rgba(255, 255, 255, 0.45);
   }
 }
+/* 로그인·회원가입 그룹 앞 디바이더는 위 가이드 오버레이를 끄고
+   운영 style.css .utility-menu::before(left:0 + border-left) 원문만 살린다 — 2026-12-11 */
+.header__utility > .utility-menu::before {
+  left: 0;
+  background-color: transparent;
+}
+
+/* ------------------------------------------------------------
+   비로그인 상태 — 운영 header.jsp:22 원문 그대로
+   (.header__utility--guest 클래스는 shell.js renderAuthZone() 이 관리)
+   참고: 현행 운영 style.css 에는 .dropdown--lang::after 규칙이 없어 실제 그림자는 없다(원문 잔재).
+   ------------------------------------------------------------ */
+.header__utility--guest .dropdown--lang::after {
+  display: none;
+}
 
 /* ------------------------------------------------------------
    운영기관 식별자 (푸터 최하단 구획) — p.229 구조 / p.231 사용성 03

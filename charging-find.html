@@ -898,7 +898,7 @@ $(function () {
 <script src="assets/js/ui-common.js?v=20260828d"></script>
 <script src="js/common/fileAttach.js?v=20260828d"></script>
 <script src="js/menu-data.js?v=20260922b"></script>
-<script src="js/shell.js?v=20260922e"></script>
+<script src="js/shell.js?v=20261211b"></script>
 
 <script>
 /* [프로토] 지도 상세패널 목업 + 즐겨찾기 localStorage 연동
@@ -983,5 +983,7 @@ $(function () {
   else { var wait=setInterval(function(){ if(window.jQuery){ clearInterval(wait); patchAjax(); } },20); }
 })();
 </script>
+  <!-- 2026-12-11 상용 main.do 반영: 운영 footer.jsp 원문 레이아웃 dim(흐림) 레이어 — .dimmed.is-show 토글은 ui-common.js, CSS는 style.css 25640 -->
+  <div class="dimmed"></div>
 </body>
 </html>
