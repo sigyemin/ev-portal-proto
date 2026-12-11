@@ -85,7 +85,7 @@ var EvMapEvView = (function () {
 		(chargerList || []).forEach(function (row) {
 			var state = chargerState(row, cm);
 			if (state === 'available') c.available++;
-			else if (state === 'charging' || state === 'reserved') c.charging++;
+			else if (state === 'charging') c.charging++;
 			else c.etc++;
 		});
 		return c;
@@ -96,13 +96,13 @@ var EvMapEvView = (function () {
 		return '<div class="data-set-group">'
 			+ '<dl class="data-set data-set--emphasis"><dt class="data-set__label">사용가능</dt>'
 			+ '<dd class="data-set__figure">' + c.available + '</dd>'
-			+ '<dd class="data-set__description">(대비 없음)</dd></dl>'
+			+ '<dd class="data-set__description">(대기 없음)</dd></dl>'
 			+ '<dl class="data-set data-set--positive"><dt class="data-set__label">사용중</dt>'
 			+ '<dd class="data-set__figure">' + c.charging + '</dd>'
-			+ '<dd class="data-set__description">(충전·예약)</dd></dl>'
+			+ '<dd class="data-set__description">(충전 진행)</dd></dl>'
 			+ '<dl class="data-set"><dt class="data-set__label">그 외</dt>'
 			+ '<dd class="data-set__figure">' + c.etc + '</dd>'
-			+ '<dd class="data-set__description">(점검·통신·중지)</dd></dl>'
+			+ '<dd class="data-set__description">(예약·점검·통신·중지)</dd></dl>'
 			+ '</div>';
 	}
 
