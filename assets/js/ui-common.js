@@ -146,9 +146,7 @@ $(function () {
   const $btnCloseHelpdesk = $(".helpdesk-panel__close .button");
   const $modalContainer = $(".modal-container");
   const $btnCloseModal = $(".modal .button--close, .modal__footer .button, .alert .button--close");
-  const $btnSidepanel = $(".structured-list__button");
   const $sidepanel = $(".side-panel");
-  const $btnCloseSidePanel = $(".side-panel__close .button");
   const $bookmark = $(".button--bookmark");
 
   const panels = [
@@ -170,14 +168,16 @@ $(function () {
   // dimmed 및 외부 영역 클릭 시 닫기
   $dimmed.on("click", closeAllActivePanels);
 
-  $(document).on("click", ".modal-container", function (e) {
-    if ($(e.target).hasClass("modal-container")) closeModal();
-  });
-
   // ESC 키로 활성화된 패널 닫기
   $(document).on("keydown", function (e) {
     if (e.key === "Escape") closeAllActivePanels();
   });
+  
+  //팝업 닫기 원복
+  $(document).on("click", ".modal-container", function (e) {
+    if ($(e.target).hasClass("modal-container")) closeModal();
+  });
+
 
   // -------------------------
   // 공통 사이드 패널 토글 (패널 Open/Close 상태 관리)
@@ -203,16 +203,166 @@ $(function () {
   $btnAi.on("click", window.openHelpdesk);
   $btnCloseHelpdesk.on("click", window.closeHelpdesk);
 
-  // 사이드 패널
-  window.openSidepanel = () => togglePanelState(true, $sidepanel, $btnSidepanel);
-  window.closeSidepanel = () => togglePanelState(false, $sidepanel, $btnSidepanel);
-  $btnSidepanel.on("click", window.openSidepanel);
-  $btnCloseSidePanel.on("click", window.closeSidepanel);
+  // 사이드 패널: 실제로 누른 목록 버튼을 기억해 닫을 때 초점을 복귀합니다.
+  let activeSidepanel = null;
+  let sidepanelOpener = null;
+  let sidepanelFocusFrame = null;
+  const sidepanels = Array.from(document.querySelectorAll(".side-panel"));
+
+  sidepanels.forEach((panel) => {
+    panel.tabIndex = -1;
+    const isOpen = panel.classList.contains("is-active");
+    panel.inert = !isOpen;
+    panel.setAttribute("aria-hidden", String(!isOpen));
+  });
+
+  window.openSidepanel = (opener = document.activeElement) => {
+    // 기존의 이벤트 전달 방식과 직접 버튼을 전달하는 방식 모두 지원합니다.
+    const button = opener instanceof Element ? opener : opener?.currentTarget;
+    const target = button?.getAttribute("aria-controls");
+    const controlledPanel = target ? document.getElementById(target) : null;
+    const panel = controlledPanel?.matches(".side-panel")
+      ? controlledPanel
+      : sidepanels.length === 1 ? sidepanels[0] : null;
+    if (!panel) return;
+
+    if (activeSidepanel) window.closeSidepanel();
+    activeSidepanel = panel;
+    sidepanelOpener = button instanceof HTMLElement ? button : null;
+    if (sidepanelOpener) {
+      if (panel.id) sidepanelOpener.setAttribute("aria-controls", panel.id);
+      sidepanelOpener.setAttribute("aria-expanded", "true");
+    }
+    panel.inert = false;
+    panel.setAttribute("aria-hidden", "false");
+    panel.classList.add("is-active");
+    document.body.classList.add("no-scroll");
+    document.querySelectorAll(".dimmed").forEach((dimmed) => dimmed.classList.add("is-show"));
+    // 첫 프레임은 visibility 전환이 시작되기 전일 수 있습니다.
+    // 표시 상태와 실제 초점을 확인하고, 성공할 때까지만 다음 프레임에서 재시도합니다.
+    const focusDeadline = performance.now() + 1500;
+    const focusSidepanel = () => {
+      sidepanelFocusFrame = null;
+      if (activeSidepanel !== panel || !panel.classList.contains("is-active") || !panel.isConnected) return;
+      const focused = document.activeElement;
+      if (panel.contains(focused)) return;
+      // 대기 중 사용자가 다른 곳으로 이동한 초점은 다시 빼앗지 않습니다.
+      if (focused !== sidepanelOpener && focused !== document.body && focused !== document.documentElement) return;
+      if (getComputedStyle(panel).visibility === "visible" && panel.getClientRects().length && !panel.inert) {
+        panel.focus({ preventScroll: true });
+      }
+      if (document.activeElement !== panel && performance.now() < focusDeadline) {
+        sidepanelFocusFrame = requestAnimationFrame(focusSidepanel);
+      }
+    };
+    sidepanelFocusFrame = requestAnimationFrame(focusSidepanel);
+  };
+
+  window.closeSidepanel = () => {
+    const panel = activeSidepanel || sidepanels.find((item) => item.classList.contains("is-active"));
+    if (!panel) return;
+    cancelAnimationFrame(sidepanelFocusFrame);
+    sidepanelFocusFrame = null;
+    const opener = sidepanelOpener;
+    activeSidepanel = null;
+    sidepanelOpener = null;
+    panel.classList.remove("is-active");
+    if (opener) opener.setAttribute("aria-expanded", "false");
+    const hasOtherPanel = !!document.querySelector(".modal-container.is-active, .helpdesk-panel.is-active, .side-panel.is-active");
+    document.body.classList.toggle("no-scroll", hasOtherPanel);
+    document.querySelectorAll(".dimmed").forEach((dimmed) => dimmed.classList.toggle("is-show", hasOtherPanel));
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
+    panel.inert = true;
+    panel.setAttribute("aria-hidden", "true");
+  };
+
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest(".structured-list__button");
+    if (button) window.openSidepanel(button);
+    const closeButton = event.target.closest(".side-panel__close .button");
+    if (closeButton && closeButton.closest(".side-panel").classList.contains("is-active")) {
+      window.closeSidepanel();
+    }
+  });
 
   // -------------------------
   // 일반 공통 모달
   // ---------------------- //
   let $btnModalOpen;
+  let modalOpenTimer = null;
+  let currentModal = null;
+  const modalFocusHistory = new WeakMap();
+  const modalFocusSelector = 'a[href], area[href], button, input, select, textarea, iframe, object, embed, summary, audio[controls], video[controls], [contenteditable], [tabindex]';
+
+  function isModalFocusVisible(element) {
+    return !element.closest('[hidden], [inert], [aria-hidden="true"]') &&
+      element.getClientRects().length > 0 &&
+      !["hidden", "collapse"].includes(getComputedStyle(element).visibility);
+  }
+
+  function getActiveModal() {
+    const isActive = (modal) => modal?.isConnected && modal.matches(".modal-container.is-active") && isModalFocusVisible(modal);
+    if (isActive(currentModal)) return currentModal;
+    return Array.from(document.querySelectorAll(".modal-container.is-active")).reverse().find(isActive) || null;
+  }
+
+  function getModalTabStops(modal) {
+    const candidates = Array.from(modal.querySelectorAll(modalFocusSelector)).filter((element) =>
+      element.tabIndex >= 0 && !element.matches(":disabled") && isModalFocusVisible(element)
+    );
+    return candidates.filter((element) => {
+      if (!element.matches('input[type="radio"]') || !element.name) return true;
+      const group = candidates.filter((item) => item.matches('input[type="radio"]') && item.name === element.name && item.form === element.form);
+      return element === (group.find((item) => item.checked) || group[0]);
+    }).sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity));
+  }
+
+  function focusModal(modal, last = false) {
+    const items = getModalTabStops(modal);
+    const target = last ? items[items.length - 1] : items[0];
+    if (!target) modal.setAttribute("tabindex", "-1");
+    (target || modal).focus({ preventScroll: true });
+  }
+
+  // 처음부터 열린 모달과 동적으로 추가된 모달도 공통으로 처리합니다.
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey) return;
+    const modal = getActiveModal();
+    if (!modal) return;
+    const items = getModalTabStops(modal);
+    const focused = document.activeElement;
+    // AG Grid는 셀 및 tabindex=-1 버튼의 Tab 이동을 자체적으로 처리합니다.
+    // 캡처 단계에서 이를 가로채면 셀 내부 버튼에 진입하기 전에 모달 처음으로 이동합니다.
+    if (modal.contains(focused) && focused.closest(".ag-cell")) return;
+    const index = items.indexOf(focused);
+    const isOutsideOrContainer = focused === modal || !modal.contains(focused);
+    if (!items.length || (index === -1 && isOutsideOrContainer) || (event.shiftKey ? index === 0 : index === items.length - 1)) {
+      event.preventDefault();
+      focusModal(modal, event.shiftKey);
+    }
+  }, true);
+
+  let redirectingModalFocus = false;
+  document.addEventListener("focusin", (event) => {
+    const modal = getActiveModal();
+    if (!modal || redirectingModalFocus) return;
+    if (modal.contains(event.target)) {
+      modalFocusHistory.set(modal, event.target);
+      return;
+    }
+    redirectingModalFocus = true;
+    try {
+      const previous = modalFocusHistory.get(modal);
+      if (previous?.isConnected && modal.contains(previous) && !previous.matches(":disabled") && isModalFocusVisible(previous)) {
+        previous.focus({ preventScroll: true });
+      } else {
+        focusModal(modal);
+      }
+    } finally {
+      redirectingModalFocus = false;
+    }
+  });
+
 
   function openModal(target, options = {}) {
     const { width = "auto", opener = null, onOpened = null } = options;
@@ -220,15 +370,16 @@ $(function () {
 
     if (!$target.hasClass("modal-container")) return;
 
+    clearTimeout(modalOpenTimer);
+    currentModal = $target[0];
+
     // 이미 열린창 닫기
-    if ($modalContainer.hasClass("is-active")) {
-      $modalContainer.filter(".is-active").removeClass("is-active").attr("aria-hidden", "true");
+    if (document.querySelector(".modal-container.is-active")) {
+      $(".modal-container.is-active").removeClass("is-active").attr("aria-hidden", "true");
       if ($btnModalOpen) $btnModalOpen.attr("aria-expanded", "false");
     }
 
-    if (opener) {
-      $btnModalOpen = $(opener).attr("aria-expanded", "true");
-    }
+    $btnModalOpen = $(opener || document.activeElement).attr("aria-expanded", "true");
 
     $target.addClass("is-active").attr("aria-hidden", "false");
 
@@ -244,19 +395,37 @@ $(function () {
     $("body").addClass("no-scroll");
     $dimmed.addClass("is-show");
 
-    setTimeout(() => {
-      $target.find('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])').first().focus();
+    modalOpenTimer = setTimeout(() => {
+      if (currentModal !== $target[0] || !$target.hasClass("is-active")) return;
+      if (!$target[0].contains(document.activeElement)) focusModal($target[0]);
+      $target.find(".datepicker-input").each(function () {
+        const $input = $(this);
+
+        if ($input.hasClass("hasDatepicker")) {
+          $input.datepicker("destroy");
+        }
+
+        $input.datepicker({
+          dateFormat: "yy-mm-dd",
+          monthNames: ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"],
+          monthNamesShort: ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"],
+          dayNamesMin: ["일", "월", "화", "수", "목", "금", "토"]
+        });
+      });
       onOpened?.();
     }, 100);
   }
 
   function closeModal() {
-    $modalContainer.filter(".is-active").removeClass("is-active").attr("aria-hidden", "true");
+    clearTimeout(modalOpenTimer);
+    currentModal = null;
+    $(".modal-container.is-active").removeClass("is-active").attr("aria-hidden", "true");
     $("body").removeClass("no-scroll");
     $dimmed.removeClass("is-show");
 
     if ($btnModalOpen) {
       $btnModalOpen.attr("aria-expanded", "false").focus();
+      $btnModalOpen = null;
     }
   }
 
@@ -277,14 +446,14 @@ $(function () {
   // -------------------------
   // 글자크기 확대/축소
   // ---------------------- //
-  const $btnPlus = $('[aria-label="글씨크기 크게"]');
-  const $btnMinus = $('[aria-label="글씨크기 작게"]');
+  const $btnPlus = $('[aria-label="큰글씨"]');
+  const $btnMinus = $('[aria-label="작은글씨"]');
 
   const zoomLevels = [0.8, 0.9, 1.0, 1.1, 1.2, 1.3];
   let currentStep = 2; // 기본값 1.0
 
-  $('[aria-label="글씨크기 크게"], [aria-label="글씨크기 작게"]').on("click", function () {
-    const isPlus = $(this).attr("aria-label") === "글씨크기 크게";
+  $('[aria-label="큰글씨"], [aria-label="작은글씨"]').on("click", function () {
+    const isPlus = $(this).attr("aria-label") === "큰글씨";
 
     if (isPlus && currentStep < zoomLevels.length - 1) currentStep++;
     if (!isPlus && currentStep > 0) currentStep--;
@@ -365,32 +534,48 @@ $(function () {
   //  accordion
   // ---------------------- //
   $(".accordion-item").each(function () {
-    if (!$(this).hasClass("accordion-item--expanded")) {
-      $(this).find(".accordion-collapse").hide();
-    }
+    const $item = $(this);
+    const isExpanded = $item.hasClass("accordion-item--expanded");
+
+    $item.children(".accordion-header").find(".accordion-button").attr("aria-expanded", isExpanded ? "true" : "false");
+    $item.children(".accordion-collapse").prop({ hidden: !isExpanded, inert: !isExpanded }).toggle(isExpanded);
   });
 
   $(".accordion-button").on("click", function () {
     const $item = $(this).closest(".accordion-item");
-    const $collapse = $item.find(".accordion-collapse");
+    const $collapse = $item.children(".accordion-collapse");
+    if (!$collapse.length) return;
 
-    $collapse.slideToggle(300, function () {
-      $item.toggleClass("accordion-item--expanded");
+    // 진행 중인 애니메이션을 마무리한 뒤 다음 상태를 적용해 연속 클릭에도 상태 유지
+    $collapse.stop(true, true);
+    const isExpanded = !$item.hasClass("accordion-item--expanded");
+    const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300;
 
-      if ($item.hasClass("accordion-item--expanded")) {
+    // 닫히는 답변 안에 초점이 남지 않도록 질문 버튼으로 복귀
+    if (!isExpanded && $collapse[0].contains(document.activeElement)) {
+      this.focus();
+    }
+
+    $item.toggleClass("accordion-item--expanded", isExpanded);
+    $(this).attr("aria-expanded", isExpanded ? "true" : "false");
+    $collapse.prop("inert", !isExpanded);
+
+    if (isExpanded) {
+      $collapse.prop("hidden", false).slideDown(duration, function () {
         $(document).trigger("accordion:opened", [$item]);
-      }
-    });
-
-    // 1개만 열림 기능 사용
-    //$item.siblings().removeClass("accordion-item--expanded").find(".accordion-collapse").slideUp(300);
+      });
+    } else {
+      $collapse.slideUp(duration, function () {
+        $(this).prop("hidden", true);
+      });
+    }
   });
 
   // -------------------------
   // datepicker
   // ---------------------- //
   $.datepicker.setDefaults($.datepicker.regional["ko"]);
-  $(".datepicker-input").datepicker({
+  $(".datepicker-input").not(".modal-container .datepicker-input").datepicker({
     dateFormat: "yy-mm-dd",
     monthNames: ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"],
     monthNamesShort: ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"],
@@ -429,57 +614,83 @@ document.addEventListener("DOMContentLoaded", () => {
   // -------------------------
   // tab contents
   // ---------------------- //
-  const tabItems = document.querySelectorAll('.tab__item[role="tab"]');
+  // 버튼에 role="tab"을 지정한 구조와 기존 li 기반 구조를 함께 지원
+  document.querySelectorAll(".tab__list").forEach(tabList => {
+    const tabs = Array.from(tabList.children).map(item => {
+      const button = item.querySelector(".tab__button");
+      if (!button) return null;
+      const state = button.getAttribute("role") === "tab" ? button : item;
+      if (state.getAttribute("role") !== "tab") return null;
+      return { item, button, state, panel: document.getElementById(state.getAttribute("aria-controls")) };
+    }).filter(Boolean);
+    // 페이지 이동용 링크 메뉴는 공통 콘텐츠 탭 동작에서 제외
+    if (!tabs.length) return;
 
-  tabItems.forEach((tabItem) => {
-    const button = tabItem.querySelector(".tab__button");
+    // 모바일 select는 data-tab-list로 데스크톱 탭 목록에 연결합니다.
+    const tabSelects = Array.from(document.querySelectorAll("select[data-tab-list]")).filter(select =>
+      tabList.id && select.dataset.tabList === tabList.id
+    );
 
-    button.addEventListener("click", () => {
-      // 1. 현재 클릭한 탭이 속한 그룹(또는 리스트) 안의 다른 탭들만 선택 상태 해제
-      // ul.tab__list를 기준으로 같은 그룹 내의 탭만 찾습니다.
-      const tabList = tabItem.closest(".tab__list");
-      const siblingTabs = tabList.querySelectorAll('.tab__item[role="tab"]');
-
-      siblingTabs.forEach((item) => {
-        item.classList.remove("tab__item--selected");
-        item.setAttribute("aria-selected", "false");
-
-        const irText = item.querySelector(".ir-pm");
-        if (irText) irText.remove();
-      });
-
-      // 2. 현재 탭 활성화 처리
-      tabItem.classList.add("tab__item--selected");
-      tabItem.setAttribute("aria-selected", "true");
-
-      const screenReaderText = document.createElement("i");
-      screenReaderText.classList.add("ir-pm");
-      screenReaderText.innerText = " 선택됨";
-      button.appendChild(screenReaderText);
-
-      // 3. 현재 탭과 연결된 타겟 패널 찾기
-      const targetPanelId = tabItem.getAttribute("aria-controls");
-      const targetPanel = document.getElementById(targetPanelId);
-
-      if (targetPanel) {
-        // 4. 중요: 모든 .tab-content를 끄는 게 아니라, 
-        // 이 타겟 패널과 '형제 관계에 있는 패널들(같은 그룹의 패널들)'만 찾아 숨깁니다.
-        // 이렇게 하면 다른 위치에 있는 완전 무관한 탭 패널들은 영향을 받지 않습니다.
-        const parentContentsWrapper = targetPanel.parentElement;
-        const relatedPanels = parentContentsWrapper.querySelectorAll(".tab-content");
-
-        relatedPanels.forEach((panel) => {
-          panel.classList.remove("tab-content--current");
+    function selectTab(selected, moveFocus = false) {
+      tabs.forEach(tab => {
+        const isSelected = tab === selected;
+        tab.state.setAttribute("aria-selected", String(isSelected));
+        tab.button.tabIndex = isSelected ? 0 : -1;
+        tab.item.classList.toggle("tab__item--selected", isSelected);
+        tab.button.querySelectorAll(".ir-pm").forEach(text => {
+          if (text.hasAttribute("data-tab-selected") || text.textContent.trim() === "선택됨") text.remove();
         });
+        if (isSelected) {
+          const text = document.createElement("span");
+          text.className = "ir-pm";
+          text.setAttribute("data-tab-selected", "");
+          text.textContent = " 선택됨";
+          tab.button.appendChild(text);
+        }
+        if (tab.panel) {
+          tab.panel.hidden = !isSelected;
+          tab.panel.classList.toggle("tab-content--current", isSelected);
+        }
+      });
+      tabSelects.forEach(select => {
+        select.value = selected.state.getAttribute("aria-controls");
+      });
+      if (moveFocus) selected.button.focus();
+    }
 
-        // 현재 패널만 활성화
-        targetPanel.classList.add("tab-content--current");
-
-        setTimeout(() => {
-          window.dispatchEvent(new Event('resize'));
-        }, 50);
-      }
+    tabs.forEach((tab, index) => {
+      tab.button.addEventListener("click", () => {
+        selectTab(tab, true);
+        window.dispatchEvent(new Event("resize"));
+      });
+      tab.button.addEventListener("keydown", event => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        const isVertical = tabList.getAttribute("aria-orientation") === "vertical";
+        const previousKey = isVertical ? "ArrowUp" : "ArrowLeft";
+        const nextKey = isVertical ? "ArrowDown" : "ArrowRight";
+        let nextIndex;
+        switch (event.key) {
+          case previousKey: nextIndex = (index - 1 + tabs.length) % tabs.length; break;
+          case nextKey: nextIndex = (index + 1) % tabs.length; break;
+          case "Home": nextIndex = 0; break;
+          case "End": nextIndex = tabs.length - 1; break;
+          default: return;
+        }
+        event.preventDefault();
+        selectTab(tabs[nextIndex], true);
+        window.dispatchEvent(new Event("resize"));
+      });
     });
+    tabSelects.forEach(select => {
+      select.addEventListener("change", () => {
+        const selected = tabs.find(tab => tab.state.getAttribute("aria-controls") === select.value);
+        if (!selected) return;
+        // 모바일에서는 숨겨진 데스크톱 버튼으로 초점을 옮기지 않습니다.
+        selectTab(selected);
+        window.dispatchEvent(new Event("resize"));
+      });
+    });
+    selectTab(tabs.find(tab => tab.state.getAttribute("aria-selected") === "true") || tabs[0]);
   });
 
   // -------------------------

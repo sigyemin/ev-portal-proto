@@ -9,12 +9,16 @@
   var SERVER_RE = /\.(do|ajax)(\?|$)/i;
   var API = window.PROTO_API || {};
 
-  /* 서버 콘텐츠가 없는 메인 공지 팝업은 프로토에서 숨긴다 */
+  /* 서버 콘텐츠가 없는 메인 공지 팝업은 프로토에서 숨긴다
+     ↓ 2026-12-11 상용 main.do 반영으로 해제 — 상용은 팝업을 실사용(공지 5건)하므로
+       #modalMainNotice 를 살리고 proto-mock 이 selectPopupList.ajax 목데이터를 준다.
+       (body overflow:!important 는 모달 스크롤 잠금을 무력화했던 규칙이라 함께 제거한다)
   (function () {
     var st = document.createElement('style');
     st.textContent = '#modalMainNotice{display:none !important;} body{overflow:auto !important;}';
     (document.head || document.documentElement).appendChild(st);
   })();
+  */
 
   /* 운영 공통 스크립트(common.js)의 쿠키 유틸 — 프로토에는 없으므로 최소 스텁 제공 */
   if (typeof window.getCookie !== 'function') {
@@ -161,10 +165,110 @@
     });
   }
 
+  /* ── 메인 공지 팝업 목데이터 ──────────────────────────────────────
+     2026-12-11 상용 https://ev.or.kr/nportal/main.do 의 #modalMainNotice 슬라이드 5건을
+     브라우저에서 직접 확인해 그대로 옮긴 것이다. 단 두 가지만 고쳤다:
+       · 게시글 링크 — 상용 /nportal/board/generalView.do?ARTC_ID=25904|24849|20990|24064
+         → 프로토 게시판(notice-list.html / notice-data.html).  ※ 사용자 결정: "문구는 그대로, 링크는 프로토 게시판"
+       · 첨부 이미지 — 상용 /nportal/file/viewImage.do?atch_id=7RFXIB2N5YOF
+         → assets/images/temp/main-notice-2026-public-fast-charge.jpg (상용 첨부 사본, 실측 MIME 은 image/jpeg)
+     배너(1번째 슬라이드)는 index.html 의 [data-notice-banner] 정적 마크업이 원본이라 넣지 않는다.
+     POPUP_ID 는 mainNoticePopup.js 의 '오늘하루 열지않기' 쿠키 키 — 상용의 실제 ID 는 확인하지 못해 프로토 전용 값이다. */
+  var MAIN_POPUP = [
+    {
+      POPUP_ID: 'P0001',
+      POPUP_NM: '2026년 저공해차 의무구매·임차제 심의위원회(4차) 관련 일정 안내',
+      POPUP_CNTNS: `<p>안녕하세요, 시스템 관리자입니다.</p>
+<p>&nbsp;</p>
+<p>저공해자동차 의무구매·임차 실적 제외 신청 건의 타당성 검토를 위해 '제4차 심의위원회'가 개최될 예정이며, 이에 관련 일정을 안내드립니다.</p>
+<p>- 4차 심의 상정 최초 제출 마감일: '26.12.7. 23:59:59 까지<br>
+- 필수 서류 보완 요청일: '26.12.10. 예정<br>
+- 필수 서류 보완 마감일: '26.12.16. 23:59:59 까지</p>
+<p>&nbsp;</p>
+<p><strong>1. 업무편람 개정일 전 계약 건 신청 안내</strong><br>
+「저공해자동차 의무구매·임차제 업무편람」 개정일 전('26.4.24. 이전) 계약 건일 경우,<br>
+구매·임대차 계약서(계약일 확인 가능 서류) 또는 자동차 등록증(구매 시)을 추가 첨부하시어 <strong>[일반]</strong> 메뉴로 신청하시기 바랍니다.</p>
+<p>&nbsp;</p>
+<p><strong>2. 대체 가능 무공해차 존재 시 심의 신청 유의사항</strong><br>
+아래의 각 사유로 해당 차량을 심의 신청하는 경우, 대체 가능한 무공해차가 존재하여 원칙적으로 제외 승인 대상에 해당하지 않습니다.<br>
+이에 심의 상정 시 반려될 수 있으니 사전에 대체 차종 출시 여부와 신청 사유를 확인하신 후 신청하시기 바랍니다.<br>
+&nbsp;- 개조특장차: 특별교통수단(승용, 와상형 제외) → PV5 WAV 출시&nbsp;<br>
+&nbsp;- 다수 탑승 인원: 스타리아(승합, 11인승) → 스타리아 일렉트릭(승합, 11인승) 출시</p>
+<p>&nbsp;</p>
+<p>※ <strong>'26.12.7. 23:59:59 </strong>까지 상태를 <strong>'심의 대기'</strong>로 해주신 신청 건에 한해 필수 서류 제출 여부를 확인, 보완 요청 드릴 예정이니, 참고하시기 바랍니다.<br>
+&nbsp; &nbsp; &nbsp;<span class="marker"><strong>(이후 제출 시 4차 심의 제외, 차기 심의 시 보완 요청 예정)</strong></span></p>
+<p>※ <strong>'26.12.16. 23:59:59 </strong>까지 상태를 <strong>'심의 대기'</strong>로 최종 제출(보완)해주신 신청 건에 한해 4차 심의에 상정될 예정이니, 참고하시기 바랍니다.<br>
+&nbsp; &nbsp; &nbsp;<span class="marker"><strong>(이후 제출·보완 시 4차 심의 상정 불가)</strong></span></p>`,
+      IMG_NM: '',
+      LINK: ''                                    /* 상용에도 자세히보기 없는 슬라이드 */
+    },
+    {
+      POPUP_ID: 'P0002',
+      POPUP_NM: '2026년도 전기자동차 충전시설 보조사업 사업수행기관 선정 결과 공고',
+      POPUP_CNTNS: `<p>2026년도 전기자동차 충전시설 보조사업 사업수행기관 선정 결과가 공고되었습니다.</p>
+<p>&nbsp;</p>
+<p>선정 결과를 확인해 주시기 바랍니다.</p>`,
+      IMG_NM: '',
+      LINK: 'notice-list.html'                    /* 상용 ARTC_ID=25904&boardType=notice → 프로토 공지목록 */
+    },
+    {
+      POPUP_ID: 'P0003',
+      POPUP_NM: '2026년 전기자동차 공공 급속충전시설 운영현황',
+      POPUP_CNTNS: `<p>기후에너지환경부 공공 급속충전시설의 '26년 12월 9일자 운영현황을 공지합니다.</p>
+<p>상세내역은 자료실 <strong><a href="notice-data.html" target="_blank" title="['26년 전기자동차 공공 급속충전시설 운영현황] (새창 열림)" rel="noopener noreferrer">['26년 전기자동차 공공 급속충전시설 운영현황]</a></strong> 게시글의 첨부파일을 참고하시기 바랍니다.</p>
+<p><img alt="=&quot;기후부 충전시설 현황('26.12.9(수) 기준, 단위: 기).  전체 9,469기 중 사용가능 9,328기, 임시운영중지 89기, 고장 52기, 고장률 0.5%.  사업자별(총계/사용 가능/임시운영중지/고장/고장률): 채비 4,903/4,851/30/22/0.4%, SK시그넷 2,899/2,853/34/12/0.4%, 이브이시스 1,367/1,346/17/4/0.3%, 클린일렉스 300/278/8/14/4.7%.   평균조치기간(주간/월간): 전체 2.6일/3.6일, 채비 2.4일/3.4일, SK시그넷 0.6일/1.6일, 이브이시스 3.7일/5.6일, 클린일렉스 7.4일/6일.   충전시설 전체 운영대수는 신규 충전시설 추가 설치 등에 따라 운영 시점을 기준으로 수시로 변경됩니다.   임시운영중지는 이전설치 및 시설 공사 등입니다.   충전시설 재가동 안내('26.12.9 재가동): 상촌면사무소 주차장 1기.  충전시설 운영중지(임시) 예정: 없음  " src="assets/images/temp/main-notice-2026-public-fast-charge.jpg" style="height:541px; width:829px"></p>
+<p>&nbsp;</p>
+<p>&nbsp;</p>`,
+      IMG_NM: '',
+      LINK: 'notice-data.html'                    /* 상용 ARTC_ID=20990&searchValue=급속 목록 → 프로토 자료실 */
+    },
+    {
+      POPUP_ID: 'P0004',
+      POPUP_NM: '무공해차 통합누리집 충전기 정보(요금, 상태정보, 충전량) 전송 안내',
+      POPUP_CNTNS: `<p>충전기 충전요금, 상태정보, 이용정보등 연계로&nbsp; 원활한 서비스 제공을 하고자 하오니 충전 사업자 분들은&nbsp;</p>
+<p>무공해차 통합누리집으로 연계하여 정보를 전송하여 주시기 바랍니다.</p>
+<p>변경 사항</p>
+<p>1.&nbsp; 충전 요금 웹 입력 &gt; API 연계</p>
+<p>2.&nbsp; 충전기 상태 정보 및 이용정보 누리집 연계 의무</p>
+<p>3.&nbsp; 충전기 상태 전송 시 상태변경일시 항목 추가</p>
+<p>가이드 : 무공해차 통합누리집 &gt; 정보마당 &gt; 법령/지침/가이드라인 &gt; 충전인프라 통합연계 가이드</p>
+<p>관련근거 : 대기환경보전법 제58조의10(저공해자동차등 충전시설의 전산망 등록 등) 및 보조금 업무 지침</p>`,
+      IMG_NM: '',
+      LINK: 'notice-list.html'                    /* 상용 ARTC_ID=24064&boardType=guide → 프로토 공지목록 */
+    }
+  ];
+
+  /* 보조금 신청현황 조회 목 응답 — 2026-12-11 상용에서 관측한 응답만 재현한다.
+     response: {"ok":false,"code":"NOMATCH","message":"입력한 정보와 일치하는 신청서가 없습니다.\n신청번호와 신청서에 적은 성명을 확인해 주세요.","fails":1,"limit":5}
+     ※ ok:true 응답은 프로토에 신청서 데이터가 없고 상용에서도 실데이터를 확보하지 못했다 → 미정(개발 협의) */
+  var applyStatusFails = 0;
+  function applyStatusMatch(p) {
+    var need = ['year', 'carType', 'localCd', 'reqNo', 'reqNm'];
+    var blank = need.some(function (k) { return !String(p[k] || '').trim(); });
+    if (blank) {
+      /* 상용은 빈 항목이 있으면 이 한 문장만 돌려준다(실패 횟수 접미는 붙이지 않았다) */
+      return { ok: false, code: 'EMPTY', message: '모든 항목을 입력해 주세요.' };
+    }
+    if (applyStatusFails < 5) { applyStatusFails += 1; }
+    return {
+      ok: false,
+      code: 'NOMATCH',
+      message: '입력한 정보와 일치하는 신청서가 없습니다.\n신청번호와 신청서에 적은 성명을 확인해 주세요.',
+      fails: applyStatusFails,
+      limit: 5
+    };
+  }
+
   /* ── URL 라우팅 ────────────────────────────────────────────── */
   function route(url, data) {
     var p = params(data);
     url = String(url || '');
+
+    /* 메인 공지 팝업 (mainNoticePopup.js) */
+    if (/selectPopupList/i.test(url)) return wrap(MAIN_POPUP);
+
+    /* 보조금 신청현황 조회 (mainApplyStatus.js) */
+    if (/getApplyStatusMatch/i.test(url)) return applyStatusMatch(p);
 
     /* 보조금 지급대상 차종 */
     if (/selectTargetVehicle/i.test(url)) return wrap(API.targetVehicles || []);
@@ -552,15 +656,19 @@
     /* 메인 공지 팝업은 프로토에서 쓰지 않으므로 DOM 에서 아예 걷어낸다.
        숨기기만 하면 mainNoticePopup.js 가 더미 응답을 받아 openModal() 을 호출하고,
        화면에 안 보이는 채로 body.no-scroll(= overflow:hidden !important) 만 남아
-       메인 페이지 스크롤이 잠긴다. 그 스크립트는 요소가 없으면 즉시 return 한다. */
+       메인 페이지 스크롤이 잠긴다. 그 스크립트는 요소가 없으면 즉시 return 한다.
+       ↓ 2026-12-11 상용 main.do 반영으로 해제 — 팝업을 실제로 띄운다(목데이터 selectPopupList).
+         스크롤 잠금도 ui-common.js 가 정상 관리하므로 아래 보정 두 줄은 남겨두지 않는다.
     (function () {
       var mn = document.getElementById('modalMainNotice');
       if (mn && mn.parentNode) mn.parentNode.removeChild(mn);
       document.body.classList.remove('no-scroll');
     })();
+    */
 
-    /* 서버 콘텐츠가 없는 모달은 기본 닫힘 */
-    ['#modalMainNotice', '.modal-container.is-active'].forEach(function (sel) {
+    /* 서버 콘텐츠가 없는 모달은 기본 닫힘
+       (#modalMainNotice 는 2026-12-11 상용 반영으로 실제 콘텐츠를 받으므로 목록에서 뺀다) */
+    ['.modal-container.is-active'].forEach(function (sel) {
       document.querySelectorAll(sel).forEach(function (el) {
         var inner = el.querySelector('.modal, .modal-body, .popup-body');
         var empty = !inner || (inner.textContent || '').trim().length < 5;

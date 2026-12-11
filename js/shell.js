@@ -396,6 +396,10 @@
 
   function injectNoticePopup() {
     if (noticeEl()) return;
+    /* 2026-12-11 상용 main.do 반영: 메인 화면에는 운영과 동일한 #modalMainNotice(공지 5건 슬라이더)가 있다.
+       그 화면에서 셸 대체 팝업까지 뜨면 팝업이 두 개가 되고 「POPUP」 버튼도 두 개를 열므로,
+       #modalMainNotice 가 있는 화면(=index.html)에서는 셸 팝업을 물린다. 서브 화면용 대체 팝업은 그대로 둔다. */
+    if (document.getElementById('modalMainNotice')) return;
     var holder = document.createElement('div');
     holder.innerHTML = NOTICE_POPUP;
     var el = holder.firstChild;

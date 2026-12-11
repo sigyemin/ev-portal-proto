@@ -5,54 +5,25 @@
 (function ($) {
 	'use strict';
 
-	var CHAT_THREAD_PREFIX = 'GRAPHIO_CHAT_THREAD_ID_';
+	var chatThreads = window.GRAPHIO_CHAT_THREADS = window.GRAPHIO_CHAT_THREADS || {};
 	var NEWS_PER_TAB = 3;
 	var FAQ_COUNT = 5;
 	var FAQ_CATEGORY = { '1': '충전소 이용', '2': '완속충전기 설치지원 사업', '3': '수소충전소 인프라 사업', '4': '지킴이' };
 
 	// ============================================================
-	// 탭 (그룹별 독립 동작)
-	// ui-common.js 는 페이지 내 모든 tab__item/tab-content 를 한 묶음으로 처리해
-	// 그룹이 둘 이상이면 다른 그룹의 선택이 풀린다. 클릭 후 그룹별 상태를 다시 적용한다.
+	// 탭 — 선택·패널 전환·방향키 이동은 ui-common.js 가 처리한다
+	// 클릭과 방향키 어느 쪽으로 바뀌어도 선택된 탭 버튼에 mainTabSelected 이벤트를 보낸다
 	// ============================================================
-	var tabState = [];
-
-	// 탭 그룹 컨테이너: 서비스 유형 선택(main-service) + 새소식 탭(tab__list)
-	function tabGroups() {
-		return $('.main-wrapper .main-service, .main-wrapper .tab__list');
-	}
-
-	function applyTabState() {
-		tabGroups().each(function (gi) {
-			var $list = $(this);
-			var currentId = tabState[gi];
-			if (!currentId) { return; }
-			$list.find('.tab__item[role="tab"]').each(function () {
-				var $item = $(this);
-				var selected = $item.attr('id') === currentId;
-				$item.toggleClass('tab__item--selected', selected).attr('aria-selected', selected ? 'true' : 'false');
-				var $button = $item.find('.tab__button');
-				$button.find('.ir-pm').remove();
-				if (selected) { $button.append($('<i>', { 'class': 'ir-pm', text: ' 선택됨' })); }
-				var panelId = $item.attr('aria-controls');
-				if (panelId) { $('#' + panelId).toggleClass('tab-content--current', selected); }
+	function initTabs() {
+		var observer = new MutationObserver(function (mutations) {
+			mutations.forEach(function (m) {
+				if (m.target.getAttribute('aria-selected') !== 'true' || m.oldValue === 'true') { return; }
+				refreshVisibleSwipers();
+				$(m.target).trigger('mainTabSelected');
 			});
 		});
-	}
-
-	function initTabs() {
-		tabGroups().each(function (gi) {
-			var $selected = $(this).find('.tab__item--selected').first();
-			tabState[gi] = $selected.length ? $selected.attr('id') : $(this).find('.tab__item[role="tab"]').first().attr('id');
-		});
-
-		$(document).on('click', '.main-wrapper .tab__item[role="tab"] .tab__button', function () {
-			var $item = $(this).closest('.tab__item');
-			var gi = tabGroups().index($item.closest('.main-service, .tab__list'));
-			if (gi < 0) { return; }
-			tabState[gi] = $item.attr('id');
-			applyTabState();
-			refreshVisibleSwipers();
+		$('.main-wrapper [role="tablist"] > .tab__item > [role="tab"]').each(function () {
+			observer.observe(this, { attributes: true, attributeFilter: ['aria-selected'], attributeOldValue: true });
 		});
 	}
 
@@ -70,29 +41,12 @@
 
 		var container = element.closest('.swiper-container') || element.parentElement;
 
-		// 슬라이드가 적으면 loop 가 끊겨 보여 복제로 채운다 (퍼블리싱 동작)
-		var wrapper = element.querySelector('.swiper-wrapper');
-		var slides = wrapper ? wrapper.querySelectorAll('.swiper-slide') : [];
-		if (slides.length > 0 && slides.length < 10) {
-			var repeatCount = Math.ceil(10 / slides.length);
-			for (var i = 0; i < repeatCount; i++) {
-				Array.prototype.forEach.call(slides, function (slide) {
-					wrapper.appendChild(slide.cloneNode(true));
-				});
-			}
-		}
-
-		element.swiperInstance = new Swiper(element, {
-			loop: true,
+		element.swiperInstance = window.createMainSwiper(element, '유형별 서비스', {
 			observer: true,
 			observeParents: true,
 			spaceBetween: 12,
 			slidesPerView: 'auto',
 			centeredSlides: false,
-			loopAdditionalSlides: 5,
-			loopedSlides: 5,
-			watchOverflow: false,
-			keyboard: { enabled: true },
 			breakpoints: {
 				0: { slidesPerView: 'auto' },
 				375: { slidesPerView: 'auto' },
@@ -136,20 +90,14 @@
 		});
 	}
 
-	// AI 헬프데스크 영역으로 스크롤 이동
+	// 서비스 버튼 클릭 시 지정 영역으로 스크롤 이동 (AI 헬프데스크 / 서비스 탭 목록)
 	function initScrollButtons() {
-		$('.main-service__button--move').on('click', function () {
+		$('.main-service__button[data-target-scroll]').on('click', function () {
 			scrollToSection(document.querySelector($(this).attr('data-target-scroll')));
 		});
 	}
 
-	// 보조금 도우미 탭 진입 시 이용 안내 알럿
-	function initConsultNotice() {
-		$(':radio[name="consultMode1"]').on('change', function () {
-			if (!this.checked || this.value !== 'subsidy') { return; }
-			if (typeof window.showInfoNotice === 'function') { window.showInfoNotice(); }
-		});
-	}
+	// 보조금 도우미 선택 시 뜨던 이용 안내 알럿은 제거했다(2026-08-16).
 
 	function queryParam(name) {
 		var matched = new RegExp('[?&]' + name + '=([^&#]*)').exec(window.location.search);
@@ -198,13 +146,22 @@
 		return $(':radio[name="consultMode1"]:checked').val() || 'helpConsult';
 	}
 
-	function getThreadId(type) {
-		return sessionStorage.getItem(CHAT_THREAD_PREFIX + type) || '';
+	// 대화 키만 클라이언트가 발급, thread_id 는 서버 세션에서 관리 — 새로고침하면 새 대화
+	function getThreadKey(type) {
+		if (!chatThreads[type]) { chatThreads[type] = createThreadKey(); }
+		return chatThreads[type];
 	}
 
-	function setThreadId(type, threadId) {
-		sessionStorage.setItem(CHAT_THREAD_PREFIX + type, threadId);
+	function createThreadKey() {
+		if (window.crypto && crypto.randomUUID) { return crypto.randomUUID(); }
+		return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+			var r = Math.random() * 16 | 0;
+			return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+		});
 	}
+
+	// 말풍선 종류별 라벨 — 정의되지 않은 종류는 일반 답변으로 표시
+	var CHAT_LABELS = { error: '오류', notice: '안내' };
 
 	function appendChatBubble(type, kind, text) {
 		var $inner = $('<div>', { 'class': 'chat__inner', text: text || '' });
@@ -213,7 +170,7 @@
 			$badge.append($('<span>', { 'class': 'chat__label hidden', text: '나의 질문' }));
 		} else {
 			$badge.append($('<i>', { 'class': 'svg-icon ai-sparkle', 'aria-hidden': 'true' }));
-			$badge.append($('<span>', { 'class': 'chat__label', text: kind === 'error' ? '오류' : 'AI 답변' }));
+			$badge.append($('<span>', { 'class': 'chat__label', text: CHAT_LABELS[kind] || 'AI 답변' }));
 		}
 		var $message = $('<div>', { 'class': 'chat__message chat__message--' + (kind === 'user' ? 'user' : 'bot') })
 			.append($('<div>', { 'class': 'chat__bubble' }).append($badge).append($inner));
@@ -224,6 +181,13 @@
 		return $inner;
 	}
 
+	// 응답 없이 끝난 대기 말풍선 제거
+	function dropEmptyBubble($inner) {
+		if ($inner && !$inner.attr('data-md')) {
+			$inner.closest('.chat__message').remove();
+		}
+	}
+
 	function sendChat(message) {
 		var text = $.trim(message || '');
 		var type = chatType();
@@ -232,14 +196,16 @@
 		$('#mainChatWrapper').show();
 		AiChatRender.showThread($('#mainChatContent')[0], type);
 		appendChatBubble(type, 'user', text);
-		var $botInner = null;
+		// 요청 즉시 대기 말풍선 노출 — 첫 토큰이 오면 본문으로 교체됨
+		var $botInner = appendChatBubble(type, 'bot', '답변을 확인중입니다');
+		$botInner.attr('data-loading', '1');
 
 		fetch(MAIN_CONFIG.urls.chatStream, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
 			body: 'chatType=' + encodeURIComponent(type)
 				+ '&message=' + encodeURIComponent(text)
-				+ '&threadId=' + encodeURIComponent(getThreadId(type)),
+				+ '&threadKey=' + encodeURIComponent(getThreadKey(type)),
 			cache: 'no-store'
 		}).then(function (res) {
 			var reader = res.body.getReader();
@@ -255,12 +221,14 @@
 				} else if (event.type === 'message' || event.type === 'chart') {
 					if (!$botInner) { $botInner = appendChatBubble(type, 'bot', ''); }
 					AiChatRender.appendMessage($botInner[0], event);
-				} else if (event.type === 'error') {
-					appendChatBubble(type, 'error', event.content);
+				} else if (event.type === 'error' || event.type === 'notice') {
+					dropEmptyBubble($botInner);
+					$botInner = null;
+					appendChatBubble(type, event.type, event.content);
 				} else if (event.type === 'done') {
-					if (event.thread_id) { setThreadId(type, event.thread_id); }
 					if ($botInner) {
 						AiChatRender.finalize($botInner[0]);
+						dropEmptyBubble($botInner);
 						var $done = $('#mainChatContent');
 						$done.scrollTop($done[0].scrollHeight);
 					}
@@ -294,6 +262,7 @@
 			}
 			return pump();
 		}).catch(function () {
+			dropEmptyBubble($botInner);
 			appendChatBubble(type, 'error', '답변을 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.');
 			chatStreaming[type] = false;
 		});
@@ -306,20 +275,39 @@
 	}
 
 	function initHelpdesk() {
-		$('.main-section--helpdesk .helpdesk-search .button--search').on('click', function () {
-			var $input = $('#search-total');
+		// 검색 입력은 textarea 라서 입력량에 따라 높이를 늘린다 (최대 7.5rem)
+		function resizeSearchInput(el) {
+			if (!el) { return; }
+			el.style.height = 'auto';
+			var max = 120;
+			if (el.scrollHeight > max) {
+				el.style.height = max + 'px';
+				el.style.overflowY = 'auto';
+			} else {
+				el.style.height = Math.max(el.scrollHeight, 44) + 'px';
+				el.style.overflowY = 'hidden';
+			}
+		}
+		function submitSearch($input) {
 			sendChat($input.val());
 			$input.val('');
+			resizeSearchInput($input[0]);
+		}
+		$('.main-section--helpdesk .helpdesk-search .button--search').on('click', function () {
+			submitSearch($('#search-total'));
 		});
 		$('#search-total').on('keydown', function (e) {
-			if (e.key === 'Enter') {
+			if (e.key === 'Enter' && !e.shiftKey) {
 				e.preventDefault();
-				sendChat($(this).val());
-				$(this).val('');
+				submitSearch($(this));
 			}
+		}).on('input', function () {
+			resizeSearchInput(this);
 		});
 		$('.main-section--helpdesk .helpdesk-search .button--delete').on('click', function () {
-			$('#search-total').val('').focus();
+			var $input = $('#search-total');
+			$input.val('').focus();
+			resizeSearchInput($input[0]);
 		});
 		// 상담 유형 전환 시 추천 태그·예시 문구 갱신 + 해당 유형의 대화 스레드만 표시
 		function syncConsultMode() {
@@ -335,6 +323,17 @@
 		}
 		syncConsultMode();
 		$(':radio[name="consultMode1"]').on('change', syncConsultMode);
+		// 답변 속 도우미 링크 — 메인 대화 영역에서 눌렀을 때만 페이지 이동 없이 유형 전환(+질문 전송)
+		document.addEventListener('aichat:helpdesklink', function (e) {
+			if (!e.target.closest || !e.target.closest('#mainChatContent')) return;
+			var type = e.detail.chatType;
+			var $radio = type ? $(':radio[name="consultMode1"]').filter(function () { return this.value === type; }) : $();
+			if (type && !$radio.length) return;
+			e.preventDefault();
+			if ($radio.length && !$radio.prop('checked')) { $radio.prop('checked', true).trigger('change'); }
+			var $input = $('#search-total');
+			if (e.detail.question) { $input.val(e.detail.question); submitSearch($input); } else { $input.focus(); }
+		});
 
 		$('.main-section--helpdesk .helpdesk-search__related').on('click', '.tag', function (e) {
 			e.preventDefault();
@@ -395,17 +394,42 @@
 		return $.trim(String(html == null ? '' : html).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' '));
 	}
 
+	// 관리자 저장값은 HTML 엔티티(&middot; &quot; &amp;amp; ...)로 인코딩돼 있어 텍스트로 넣기 전에 되돌린다 — 이중 인코딩까지 2회
+	function decodeEntities(value) {
+		var decoder = document.createElement('textarea');
+		var decoded = String(value == null ? '' : value);
+		for (var i = 0; i < 2; i++) {
+			decoder.innerHTML = decoded;
+			if (decoder.value === decoded) { break; }
+			decoded = decoder.value;
+		}
+		return decoded;
+	}
+
+	var NEWS_SUMMARY_MAX = 100;
+
+	// 글자수 제한 안의 마지막 완결 문장까지 노출, 제한 안에 문장 끝이 없으면 제한 길이 + '...' (숫자 뒤·URL 내부 마침표는 문장 끝 아님)
+	function summarizeNews(text) {
+		if (text.length <= NEWS_SUMMARY_MAX) {
+			return text;
+		}
+		var cut = text.substring(0, NEWS_SUMMARY_MAX + 1);
+		var m = /^.*[^\d\s]\.(?=\s)/.exec(cut);
+		return m ? m[0] : $.trim(cut.substring(0, NEWS_SUMMARY_MAX)) + '...';
+	}
+
 	function newsItem(row, board) {
+		var title = decodeEntities(row.TITL);
 		var $link = $('<a>', {
 			href: MAIN_CONFIG.urls.boardView + '?ARTC_ID=' + encodeURIComponent(row.ARTC_ID) + '&boardType=' + board.boardType,
 			'class': 'column-list__link',
-			title: (row.TITL || '') + ' 상세보기'
+			title: title + ' 상세보기'
 		});
 		$link.append($('<div>', { 'class': 'column-list__heading' })
 			.append($('<div>', { 'class': 'column-list__category' })
 				.append($('<span>', { 'class': 'badge badge--outline badge--primary', text: board.label })))
-			.append($('<strong>', { 'class': 'column-list__title', text: row.TITL || '' })));
-		$link.append($('<div>', { 'class': 'column-list__content', text: stripTags(row.ARTC_CNTNS) }));
+			.append($('<strong>', { 'class': 'column-list__title', text: title })));
+		$link.append($('<div>', { 'class': 'column-list__content', text: summarizeNews(decodeEntities(stripTags(row.ARTC_CNTNS))) }));
 		$link.append($('<div>', { 'class': 'data-info' })
 			.append($('<dl>', { 'class': 'data-info__list' })
 				.append($('<dt>', { 'class': 'data-info__title' })
@@ -457,23 +481,17 @@
 		});
 
 		// 탭 전환 시 [바로가기] 대상 게시판도 함께 변경
-		$(document).on('click', '#tabNews01 .tab__button, #tabNews02 .tab__button, #tabNews03 .tab__button, #tabNews04 .tab__button', function () {
-			var id = $(this).closest('.tab__item').attr('id');
+		$(document).on('mainTabSelected', '#tabNews01, #tabNews02, #tabNews03, #tabNews04', function () {
+			var id = this.id;
 			var key = { tabNews02: 'noticeList', tabNews03: 'reportList', tabNews04: 'promoList' }[id] || 'noticeList';
 			$('#newsMoreLink').attr('href', MAIN_CONFIG.urls[key]);
 		});
 	}
 
-	// FAQ 항목은 조회 후 그려져 ui-common.js 의 로드 시점 바인딩에서 빠진다 — document 위임으로 토글
+	// FAQ 항목은 조회 후 그려져 ui-common.js 의 로드 시점 바인딩에서 빠진다 — 공통 toggleAccordionItem 으로 여닫는다
 	// 화살표는 .accordion-header 의 ::after 라 버튼 밖이다 — 헤더 전체를 클릭 대상으로 잡는다
-	// (ui-common 바인딩이 함께 걸린 경우 이중 토글로 상쇄되지 않도록 애니메이션 중이면 무시)
 	$(document).on('click', '#faqAccordion .accordion-header', function () {
-		var $item = $(this).closest('.accordion-item');
-		var $collapse = $item.find('.accordion-collapse');
-		if ($collapse.is(':animated')) { return; }
-		$collapse.slideToggle(300, function () {
-			$item.toggleClass('accordion-item--expanded');
-		});
+		window.toggleAccordionItem($(this).closest('.accordion-item'));
 	});
 
 	// ============================================================
@@ -501,10 +519,10 @@
 					$item.append($('<h3>', { 'class': 'accordion-header', style: 'cursor:pointer;' })
 						.append($('<button>', {
 							type: 'button', id: headerId, 'class': 'accordion-button',
-							'aria-controls': panelId, text: '[' + category + '] ' + (row.TITL || '')
+							'aria-expanded': 'false', 'aria-controls': panelId, text: '[' + category + '] ' + decodeEntities(row.TITL)
 						})));
 					// 답변은 관리자 작성 HTML 원문 렌더 (FAQ 목록 화면과 동일)
-					$item.append($('<div>', { id: panelId, 'class': 'accordion-collapse', 'aria-labelledby': headerId, style: 'display:none;' })
+					$item.append($('<div>', { id: panelId, 'class': 'accordion-collapse', role: 'region', 'aria-labelledby': headerId, hidden: true, inert: true, style: 'display:none;' })
 						.append($('<div>', { 'class': 'accordion-content' }).html(row.ARTC_CNTNS == null ? '' : row.ARTC_CNTNS)));
 					$acc.append($item);
 				});
@@ -584,7 +602,6 @@
 		initServiceSwipers();
 		initScrollButtons();
 		initHelpdesk();
-		initConsultNotice();
 		initHelpdeskDeepLink();
 		initCalculator();
 		loadNews();

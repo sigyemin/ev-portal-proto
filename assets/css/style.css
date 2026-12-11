@@ -32721,3 +32721,46 @@ html[lang=en] .gnb .gnb__item .gnb__sub .gnb__sub-inner .gnb__sub-list .gnb__sub
     margin: 0 20px 20px;
   }
 }
+
+/* ============================================================
+   2026-12-11 상용 main.do 반영 — 보조금 신청현황 조회(#modalApplyStatus)
+   상용 페이지의 인라인 <style> 에서 document.styleSheets 로 그대로 추출한 규칙이다
+   (상용 selector 9개 원문 유지. 프로토타입 assets/css/style.css 에는 같은 규칙이 없었음).
+   ============================================================ */
+#modalApplyStatus .as-desc {
+  margin: 0 0 1rem;
+  color: rgb(78, 89, 104);
+}
+#modalApplyStatus .as-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.875rem 1rem;
+}
+#modalApplyStatus .as-form .element-group {
+  justify-content: flex-start;
+}
+#modalApplyStatus .as-form .select,
+#modalApplyStatus .as-form .text-input {
+  width: 100%;
+}
+#modalApplyStatus .as-guide {
+  margin-top: 1rem;
+}
+#modalApplyStatus .as-err {
+  min-height: 1.375rem;
+  margin: 0.75rem 0 0;
+  text-align: center;
+  font-weight: 700;
+  white-space: pre-line;
+}
+#modalApplyStatus .as-retry {
+  margin-top: 0.5rem;
+}
+#modalApplyStatus .as-retry[hidden] {
+  display: none;
+}
+@media (max-width: 40rem) {
+  #modalApplyStatus .as-form {
+    grid-template-columns: 1fr;
+  }
+}

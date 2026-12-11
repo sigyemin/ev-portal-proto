@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>무공해차 통합누리집</title>
-  <link rel="stylesheet" href="assets/css/style.css?v=20260921a">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261211a">
   <link rel="stylesheet" href="assets/css/page-loading.css">
   <link rel="stylesheet" href="assets/css/datepicker-select.css">
   <link rel="stylesheet" href="assets/css/board-grid.css">
@@ -19,7 +19,7 @@
   <script src="js/common/common_util.js?v=20260827a"></script>
   <script src="js/proto-api.js?v=20260827a"></script>
   <script src="js/proto-data.js?v=20260827a"></script>
-  <script src="js/proto-mock.js?v=20260921g"></script>
+  <script src="js/proto-mock.js?v=20261211a"></script>
 </head>
 <body>
 <div id="header-slot"></div>
@@ -33,7 +33,8 @@
           <h1 class="main-catchphrase__ko" data-i18n-html="main.catchTitleHtml"><u>나에게 맞는</u><br />서비스를 선택하세요.</h1>
           <p class="main-catchphrase__description" data-i18n="main.catchDesc">사용자 유형을 선택하면 맞춤 서비스와 콘텐츠를 바로 확인할 수 있습니다.</p>
         </div>
-        <ul class="main-service tab__list" role="tablist">
+        <!-- 2026-12-11 상용 main.do 반영: role="tab"·id 를 버튼으로 올리고 li 는 presentation, 목록에 사용자 유형 라벨. ui-common.js selectTab 이 tabindex/선택됨 을 관리한다 -->
+        <ul id="mainService" class="main-service tab__list" role="tablist" aria-label="사용자 유형별 서비스">
           <li>
             <button type="button" data-target-scroll="#AIhelpdesk" class="main-service__button main-service__button--move">
               <div class="main-service__icon">
@@ -42,33 +43,33 @@
               <b class="main-service__title" data-i18n="menu.aiHelpDesk">AI 헬프데스크</b>
             </button>
           </li>
-          <li id="serviceCategory01" role="tab" aria-selected="true" aria-controls="tabService01" class="tab__item tab__item--selected">
-            <button type="button" class="tab__button main-service__button">
+          <li class="tab__item tab__item--selected" role="presentation">
+            <button type="button" data-target-scroll="#mainService" class="tab__button main-service__button" id="serviceCategory01" role="tab" aria-selected="true" aria-controls="tabService01" tabindex="0">
               <div class="main-service__icon">
                 <i class="svg-icon service-buyer" aria-hidden="true"></i>
               </div>
               <b class="main-service__title" data-i18n="main.svcBuyer">무공해차 구매예정자</b>
-              <i class="ir-pm" data-i18n="main.selected"> 선택됨</i>
+              <span class="ir-pm" data-tab-selected="" data-i18n="main.selected"> 선택됨</span>
             </button>
           </li>
-          <li id="serviceCategory02" role="tab" aria-selected="false" aria-controls="tabService02" class="tab__item">
-            <button type="button" class="tab__button main-service__button">
+          <li class="tab__item" role="presentation">
+            <button type="button" data-target-scroll="#mainService" class="tab__button main-service__button" id="serviceCategory02" role="tab" aria-selected="false" aria-controls="tabService02" tabindex="-1">
               <div class="main-service__icon">
                 <i class="svg-icon service-driver" aria-hidden="true"></i>
               </div>
               <b class="main-service__title" data-i18n="main.svcDriver">무공해차 운전자</b>
             </button>
           </li>
-          <li id="serviceCategory03" role="tab" aria-selected="false" aria-controls="tabService03" class="tab__item">
-            <button type="button" class="tab__button main-service__button">
+          <li class="tab__item" role="presentation">
+            <button type="button" data-target-scroll="#mainService" class="tab__button main-service__button" id="serviceCategory03" role="tab" aria-selected="false" aria-controls="tabService03" tabindex="-1">
               <div class="main-service__icon">
                 <i class="svg-icon service-manufacturer" aria-hidden="true"></i>
               </div>
               <b class="main-service__title" data-i18n="main.svcBusiness">사업자·제조사</b>
             </button>
           </li>
-          <li id="serviceCategory04" role="tab" aria-selected="false" aria-controls="tabService04" class="tab__item">
-            <button type="button" class="tab__button main-service__button">
+          <li class="tab__item" role="presentation">
+            <button type="button" data-target-scroll="#mainService" class="tab__button main-service__button" id="serviceCategory04" role="tab" aria-selected="false" aria-controls="tabService04" tabindex="-1">
               <div class="main-service__icon">
                 <i class="svg-icon service-institution" aria-hidden="true"></i>
               </div>
@@ -94,6 +95,18 @@
           <div class="swiper-container">
             <div class="swiper swiper--service">
               <ul class="swiper-wrapper">
+                <!-- 2026-12-11 상용 main.do 반영(추가 카드): 상용도 data-i18n 미지정이라 국문 고정 -->
+                <li class="swiper-slide">
+                  <a href="#none" role="button" class="swiper-slide__link" data-target="modalApplyStatus" data-target-size="640" aria-haspopup="dialog" aria-controls="modalApplyStatus" onclick="return false;">
+                    <h3 class="heading-subtitle">보조금 신청현황 조회</h3>
+                    <p class="heading-description">
+                      신청번호로 내 보조금 신청<br />
+                      진행현황을 확인하세요.
+                    </p>
+                    <span class="ir-pm">조회 창 열기</span>
+                    <i class="svg-icon service-complaint" aria-hidden="true"></i>
+                  </a>
+                </li>
                 <li class="swiper-slide">
                   <a href="subsiGuide.html" class="swiper-slide__link">
                     <h3 class="heading-subtitle" data-i18n="menu.subsidyEligibility">지원대상·신청절차</h3>
@@ -147,6 +160,18 @@
                     </p>
                     <span class="ir-pm" data-i18n="main.goToMenu">메뉴로 바로가기</span>
                     <i class="svg-icon service-comparison" aria-hidden="true"></i>
+                  </a>
+                </li>
+                <!-- 2026-12-11 상용 main.do 반영(추가 카드): 상용 /nportal/monitor/evMap.do → 프로토는 통합지도 화면 charging-find.html 로 연결 -->
+                <li class="swiper-slide">
+                  <a href="charging-find.html" class="swiper-slide__link">
+                    <h3 class="heading-subtitle" data-i18n="sm.unifiedMap">통합 지도 (전기+수소)</h3>
+                    <p class="heading-description" data-i18n-html="main.descMap">
+                      전기·수소 충전소를 하나의<br />
+                      지도에서 찾으세요.
+                    </p>
+                    <span class="ir-pm" data-i18n="main.goToMenu">메뉴로 바로가기</span>
+                    <i class="svg-icon service-map" aria-hidden="true"></i>
                   </a>
                 </li>
               </ul>
@@ -461,7 +486,8 @@
                 <div class="text-input-icon">
                   <label for="search-total" class="hidden" data-i18n="main.searchLabel">검색어 입력</label>
                   
-                  <input type="text" class="text-input" id="search-total" placeholder="예: 충전기가 작동하지 않는데 어떻게 신고하나요?" />
+                  <!-- 2026-12-11 상용 main.do 반영: input → textarea(rows=1, maxlength=2000). mainPage.js 가 입력량에 따라 높이를 조절하고 Shift+Enter 줄바꿈을 허용한다 -->
+                  <textarea rows="1" class="text-input" id="search-total" maxlength="2000" placeholder="예: 충전기가 작동하지 않는데 어떻게 신고하나요?"></textarea>
                   <div class="text-input-icon__append">
                     <button type="button" title="입력 필드 초기화" data-i18n-title="main.clearInputTitle" class="button button--icon button--borderless button--delete">
                       <i class="svg-icon item-delete" aria-hidden="true"></i>
@@ -980,15 +1006,16 @@
           </h2>
           <!-- tab list -->
           <div class="tab tab--dotted">
-            <ul class="tab__list" role="tablist">
-              <li id="tabCharge01" role="tab" aria-selected="true" aria-controls="tabChargePanel01" class="tab__item tab__item--selected">
-                <button type="button" class="tab__button" data-i18n="main.chargeTabCard">
+            <!-- 2026-12-11 상용 main.do 반영: role="tab"·id 를 버튼으로, 목록에 라벨 -->
+            <ul class="tab__list" role="tablist" aria-label="충전요금 비교 방식">
+              <li class="tab__item tab__item--selected" role="presentation">
+                <button type="button" class="tab__button" id="tabCharge01" role="tab" aria-selected="true" aria-controls="tabChargePanel01" tabindex="0" data-i18n="main.chargeTabCard">
                   카드비교
-                  <i class="ir-pm" data-i18n="main.selected">선택됨</i>
+                  <span class="ir-pm" data-tab-selected="" data-i18n="main.selected">선택됨</span>
                 </button>
               </li>
-              <li id="tabCharge02" role="tab" aria-selected="false" aria-controls="tabChargePanel02" class="tab__item">
-                <button type="button" class="tab__button" data-i18n="main.chargeTabDetail">상세보기</button>
+              <li class="tab__item" role="presentation">
+                <button type="button" class="tab__button" id="tabCharge02" role="tab" aria-selected="false" aria-controls="tabChargePanel02" tabindex="-1" data-i18n="main.chargeTabDetail">상세보기</button>
               </li>
             </ul>
           </div>
@@ -1115,21 +1142,22 @@
           </h2>
           <!-- tab list -->
           <div class="tab tab--dotted">
-            <ul class="tab__list" role="tablist">
-              <li id="tabNews01" role="tab" aria-selected="true" aria-controls="tabNewsPanel01" class="tab__item tab__item--selected">
-                <button type="button" class="tab__button" data-i18n="main.newsAll">
+            <!-- 2026-12-11 상용 main.do 반영: role="tab"·id 를 버튼으로, 목록에 라벨 -->
+            <ul class="tab__list" role="tablist" aria-label="소식 유형">
+              <li class="tab__item tab__item--selected" role="presentation">
+                <button type="button" class="tab__button" id="tabNews01" role="tab" aria-selected="true" aria-controls="tabNewsPanel01" tabindex="0" data-i18n="main.newsAll">
                   전체
-                  <i class="ir-pm" data-i18n="main.selected">선택됨</i>
+                  <span class="ir-pm" data-tab-selected="" data-i18n="main.selected">선택됨</span>
                 </button>
               </li>
-              <li id="tabNews02" role="tab" aria-selected="false" aria-controls="tabNewsPanel02" class="tab__item">
-                <button type="button" class="tab__button" data-i18n="menu.notice">공지사항</button>
+              <li class="tab__item" role="presentation">
+                <button type="button" class="tab__button" id="tabNews02" role="tab" aria-selected="false" aria-controls="tabNewsPanel02" tabindex="-1" data-i18n="menu.notice">공지사항</button>
               </li>
-              <li id="tabNews03" role="tab" aria-selected="false" aria-controls="tabNewsPanel03" class="tab__item">
-                <button type="button" class="tab__button" data-i18n="menu.press">보도자료</button>
+              <li class="tab__item" role="presentation">
+                <button type="button" class="tab__button" id="tabNews03" role="tab" aria-selected="false" aria-controls="tabNewsPanel03" tabindex="-1" data-i18n="menu.press">보도자료</button>
               </li>
-              <li id="tabNews04" role="tab" aria-selected="false" aria-controls="tabNewsPanel04" class="tab__item">
-                <button type="button" class="tab__button" data-i18n="menu.promo">홍보자료</button>
+              <li class="tab__item" role="presentation">
+                <button type="button" class="tab__button" id="tabNews04" role="tab" aria-selected="false" aria-controls="tabNewsPanel04" tabindex="-1" data-i18n="menu.promo">홍보자료</button>
               </li>
             </ul>
           </div>
@@ -1242,33 +1270,23 @@
 </div>
 
 
-<div class="modal-container" id="modalMainNotice" role="dialog" aria-modal="true" aria-hidden="true">
+<!-- 2026-12-11 상용 main.do 반영: 팝업 컨테이너에 라벨·tabindex 추가 (공지 5건 노출 — 목데이터는 proto-mock selectPopupList) -->
+<div class="modal-container" id="modalMainNotice" role="dialog" aria-modal="true" aria-label="메인 공지 팝업" aria-hidden="true" tabindex="-1">
   <div class="modal modal--main" tabindex="0">
     <div class="modal__body">
       <div class="main-notice">
         <div class="swiper swiper-notice">
           <div class="swiper-wrapper" id="mainNoticeList">
-            
-            
-              
-                <div class="swiper-slide" data-notice-banner="Y">
-                  <div class="main-notice__item">
-                    <div class="main-notice__image">
-                      
-                        
-                          <a href="" target="" title="">
-                            <img src="/file/viewBanner.do?a=&amp;p=&amp;m=" alt="">
-                          </a>
-                        
-                        
-                          <img src="/file/viewBanner.do?a=&amp;p=&amp;m=" alt="">
-                        
-                      
-                    </div>
-                  </div>
+            <!-- 2026-12-11 상용 main.do 반영: 배너 슬라이드는 상용 JSP 렌더 원형(민 img)을 유지하고,
+                 이미지만 상용 /nportal/file/viewBanner.do?a=banner/&p=D335734CB64D424EB3984CA3E774F261&m=image/png 사본으로 바꿨다.
+                 (기존 마크업의 빈 <a> 와 중복 <img> 는 서버 값이 비어 있던 잔재 → 제거) -->
+            <div class="swiper-slide" data-notice-banner="Y">
+              <div class="main-notice__item">
+                <div class="main-notice__image">
+                  <img src="assets/images/temp/main-notice-banner.png" alt="보조금 신청 현황 조회">
                 </div>
-              
-            
+              </div>
+            </div>
           </div>
         </div>
         <!-- swiper-controller -->
@@ -1294,6 +1312,111 @@
 </div>
 
 
+<!-- 2026-12-11 상용 main.do 반영: 구매예정자 탭「보조금 신청현황 조회」카드가 여는 모달.
+     마크업·문구·필수 표시는 상용 DOM 원문 그대로. 목업 조회 동작은 js/main/mainApplyStatus.js + proto-mock 라우터.
+     ※ 시/도 선택지(19)는 상용 markup 원문 그대로. 조회 성공(ok:true) 결과 화면은 상용 데이터 부재로 미확인 → 미정(개발 협의) -->
+<div class="modal-container" id="modalApplyStatus" role="dialog" aria-modal="true" aria-labelledby="modalApplyStatusTitle" aria-hidden="true">
+  <div class="modal" tabindex="0">
+    <div class="modal__header">
+      <h1 class="modal__header-title" id="modalApplyStatusTitle">보조금 신청현황 조회</h1>
+    </div>
+    <div class="modal__body">
+      <p class="as-desc">신청서의 정보를 입력하면 무공해차 구매보조금 신청 진행현황을 확인할 수 있습니다.</p>
+      <form id="applyStatusForm" class="as-form" autocomplete="off" onsubmit="return false;">
+        <div class="element-group">
+          <div class="element-group__label"><label for="asYear" class="element-label">신청 연도 <strong class="required">필수</strong></label></div>
+          <div class="element-group__control">
+            <select id="asYear" name="year" class="select">
+              <option value="">선택</option>
+              <option value="2026">2026</option>
+              <option value="2025">2025</option>
+            </select>
+          </div>
+        </div>
+        <div class="element-group">
+          <div class="element-group__label"><label for="asCarType" class="element-label">차종 <strong class="required">필수</strong></label></div>
+          <div class="element-group__control">
+            <select id="asCarType" name="carType" class="select">
+              <option value="">선택</option>
+              <option value="11">전기승용</option>
+              <option value="12">전기화물</option>
+              <option value="13">전기버스</option>
+            </select>
+          </div>
+        </div>
+        <div class="element-group">
+          <div class="element-group__label"><label for="asSido" class="element-label">시/도 <strong class="required">필수</strong></label></div>
+          <div class="element-group__control">
+            <select id="asSido" class="select">
+              <option value="">선택</option>
+              <option value="1100">서울특별시</option>
+              <option value="2600">부산광역시</option>
+              <option value="2700">대구광역시</option>
+              <option value="2800">인천광역시</option>
+              <option value="2900">광주광역시</option>
+              <option value="3000">대전광역시</option>
+              <option value="3100">울산광역시</option>
+              <option value="3611">세종특별자치시</option>
+              <option value="4100">경기도</option>
+              <option value="4200">강원특별자치도</option>
+              <option value="4300">충청북도</option>
+              <option value="4400">충청남도</option>
+              <option value="4500">전북특별자치도</option>
+              <option value="4600">전라남도</option>
+              <option value="4700">경상북도</option>
+              <option value="4800">경상남도</option>
+              <option value="5000">제주특별자치도</option>
+              <option value="9998">한국자동차환경협회</option>
+              <option value="9999">한국환경공단</option>
+            </select>
+          </div>
+        </div>
+        <div class="element-group">
+          <div class="element-group__label"><label for="asLocal" class="element-label">시/군/구 <strong class="required">필수</strong></label></div>
+          <div class="element-group__control">
+            <select id="asLocal" name="localCd" class="select">
+              <option value="">시/도를 먼저 선택</option>
+            </select>
+          </div>
+        </div>
+        <div class="element-group">
+          <div class="element-group__label"><label for="asReqNo" class="element-label">신청번호 <strong class="required">필수</strong></label></div>
+          <div class="element-group__control">
+            <input type="text" id="asReqNo" name="reqNo" class="text-input" inputmode="numeric" maxlength="30" placeholder="예) 14153">
+          </div>
+          <p class="complete-message">지원신청이 접수되면 부여되는 번호입니다.</p>
+        </div>
+        <div class="element-group">
+          <div class="element-group__label"><label for="asReqNm" class="element-label">성명 (단체는 단체명) <strong class="required">필수</strong></label></div>
+          <div class="element-group__control">
+            <input type="text" id="asReqNm" name="reqNm" class="text-input" maxlength="100" placeholder="신청서에 적은 성명">
+          </div>
+        </div>
+      </form>
+      <ul class="bullet bullet--refer as-guide">
+        <li>입력한 내용이 신청서와 모두 일치해야 조회됩니다.</li>
+        <li>조회 전용 화면입니다. 신청 내용의 수정·취소는 할 수 없습니다.</li>
+        <li>입력한 정보는 조회에만 사용하며 따로 저장하지 않습니다.</li>
+      </ul>
+      <p class="text-error as-err" id="asErr" role="alert" aria-live="assertive"></p>
+      <!-- 재시도 버튼: 상용에서도 hidden 상태만 확인(표시 조건 미확인 — 상용 데이터 부재) -->
+      <div class="button-group as-retry" id="asRetry" hidden>
+        <button type="button" class="button button--small button--primary" id="asRetryBtn"><span class="button__label">조회 결과 열기</span></button>
+      </div>
+    </div>
+    <div class="modal__footer">
+      <button type="button" class="button button--secondary"><span class="button__label">닫기</span></button>
+      <button type="button" class="button button--primary" id="asSearchBtn"><span class="button__label">조회</span></button>
+    </div>
+    <div class="modal__close">
+      <button type="button" class="button button--icon button--borderless button--close" title="팝업 닫기">
+        <i class="svg-icon close" aria-hidden="true"></i><span class="button__label">팝업닫기</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+
 <script type="text/javascript">
 var MAIN_CONFIG = {
 	urls : {
@@ -1308,7 +1431,11 @@ var MAIN_CONFIG = {
 		calcInitData   : '/buySupprt/subsiCalc/initData.ajax',
 		busiFeeCompare : '/evcarInfo/selectEvBusiFeeCompare.ajax',
 		popupList      : '/selectPopupList.ajax',
-		viewImage      : '/file/viewImage.do'
+		viewImage      : '/file/viewImage.do',
+		// 2026-12-11 상용 main.do 반영: 보조금 신청현황 조회 — URL 은 상용 네트워크 캡처에서 확인한 값.
+		// 키 이름은 프로토 전용(상용 MAIN_CONFIG 는 pnp4web 암호화로 원문 확인 불가)
+		applyStatusMatch: '/buySupprt/applyStatus/getApplyStatusMatch.do',
+		applyLocalCd    : '/buySupprt/getLocalCd1.ajax'
 	},
 	// 팝업 관리 도메인 (통합누리집)
 	popupDmnId : 'D0001'
@@ -1343,14 +1470,25 @@ var SUBSI_CALC_CONFIG = {
 
 <script src="assets/js/vendors/swiper-bundle.min.js?v=20260827a"></script>
 <script src="js/buySupprt/subsiSimulCalc.js?v=20260827a"></script>
-<script src="js/main/mainPage.js?v=20260827a"></script>
-<script src="js/main/mainChargeCompare.js?v=20260827a"></script>
-<script src="js/main/mainNoticePopup.js?v=20260827a"></script>
+<!-- 2026-12-11 상용 main.do 반영: 상용 main.do 는 AI 챗 렌더러와 헬프데스크 태그를 메인 화면에서 함께 올린다
+     (상용창에서 직접 확인한 전역: echarts / AiChatMd / AiChatRender / renderAiHelpdeskTags / createMainSwiper / toggleAccordionItem —
+      상용본 mainPage.js 가 DOMReady 에서 AiChatRender·createMainSwiper·toggleAccordionItem·renderAiHelpdeskTags 를 사용하므로 로드 순서를 이렇게 둔다) -->
+<script src="js/echarts/echarts.js?v=20260828a"></script>
+<script src="js/ai/aiChatMd.js?v=20260828a"></script>
+<script src="js/ai/aiChatRender.js?v=20260828a"></script>
+<script src="js/ai/aiHelpdeskTags.js?v=20260828a"></script>
+<!-- 2026-12-11 상용 main.do 반영: 상용에만 있던 접근성 스크립트 2개(슬라이더 팩토리·아코디언)를 먼저 올린다 -->
+<script src="js/main/mainSwiperA11y.js?v=20261211a"></script>
+<script src="js/common/uiA11y.js?v=20261211a"></script>
+<script src="js/main/mainPage.js?v=20261211a"></script>
+<script src="js/main/mainChargeCompare.js?v=20261211a"></script>
+<script src="js/main/mainNoticePopup.js?v=20261211a"></script>
+<script src="js/main/mainApplyStatus.js?v=20261211a"></script>
 <div id="footer-slot"></div>
 <script src="assets/js/i18n/i18n.js?v=20260922b"></script>
-<script src="assets/js/ui-common.js?v=20260827a"></script>
+<script src="assets/js/ui-common.js?v=20261211a"></script>
 <script src="js/common/fileAttach.js?v=20260827a"></script>
 <script src="js/menu-data.js?v=20260922b"></script>
-<script src="js/shell.js?v=20260922e"></script>
+<script src="js/shell.js?v=20261211a"></script>
 </body>
 </html>

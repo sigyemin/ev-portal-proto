@@ -255,15 +255,13 @@
 
 	function initCardSwiper() {
 		destroySwiper('card');
-		cardSwiper = new Swiper('.swiper--charge', {
-			loop: true,
+		// 무한 이동 없이 실제 카드 범위 안에서만 이동 — 한 화면에 모두 보이면 이동하지 않는다
+		cardSwiper = window.createMainSwiper('.swiper--charge', '충전요금 카드 비교', {
 			observer: true,
 			observeParents: true,
 			spaceBetween: 20,
 			slidesPerView: 1,
 			centeredSlides: false,
-			watchOverflow: false,
-			keyboard: { enabled: true },
 			breakpoints: {
 				0: { slidesPerView: 'auto', spaceBetween: 12 },
 				375: { slidesPerView: 'auto', spaceBetween: 12 },
@@ -280,7 +278,7 @@
 
 	function initDetailSwiper() {
 		destroySwiper('detail');
-		detailSwiper = new Swiper('.swiper--charge-detail', {
+		detailSwiper = window.createMainSwiper('.swiper--charge-detail', '충전요금 상세 비교', {
 			spaceBetween: 12,
 			slidesPerView: 1,
 			slidesPerGroup: 1,
@@ -302,17 +300,19 @@
 			pagination: { el: '.swiper-progress', type: 'progressbar' },
 			on: {
 				init: updateFraction,
-				slideChange: updateFraction
+				slideChange: updateFraction,
+				'resize breakpoint snapGridLengthChange': updateFraction
 			}
 		});
 	}
 
+	// 페이지 수는 실제 이동 가능한 위치(snapGrid) 기준 — 진행바에 현재 위치를 읽어준다
 	function updateFraction(swiper) {
-		var rows = (swiper.params.grid && swiper.params.grid.rows) ? swiper.params.grid.rows : 1;
-		var perPage = Math.max(1, swiper.params.slidesPerView * rows);
-		var total = Math.ceil(swiper.slides.length / perPage);
-		$('.main-section--charge .page-current').text(String(swiper.snapIndex + 1).padStart(2, '0'));
+		var total = Math.max(1, swiper.snapGrid.length);
+		var current = Math.min(total, swiper.snapIndex + 1);
+		$('.main-section--charge .page-current').text(String(current).padStart(2, '0'));
 		$('.main-section--charge .page-total').text(String(total).padStart(2, '0'));
+		$('.main-section--charge .swiper-progress').attr('aria-label', total + '페이지 중 ' + current + '페이지');
 	}
 
 	// ── 조회·바인딩 ───────────────────────────────────────────────────
@@ -344,7 +344,7 @@
 
 	function goDetail(bid) {
 		currentBid = bid;
-		$('#tabCharge02 .tab__button').trigger('click');
+		$('#tabCharge02').trigger('click');
 		renderDetailList();
 	}
 
@@ -374,7 +374,7 @@
 		});
 
 		// 탭 전환 시점에는 패널이 보이므로 슬라이더 폭을 다시 계산한다
-		$('#tabCharge01 .tab__button, #tabCharge02 .tab__button').on('click', function () {
+		$('#tabCharge01, #tabCharge02').on('mainTabSelected', function () {
 			setTimeout(function () {
 				if (cardSwiper) { cardSwiper.update(); }
 				if (detailSwiper) { detailSwiper.update(); }
